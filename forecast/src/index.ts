@@ -18,6 +18,8 @@ export type {
   Evidence,
   LocalBrief,
   LocalCategory,
+  MapsCabinetQuote,
+  MapsTermDays,
   LocalForecast,
   LocalScenario,
   ScenarioId,

@@ -194,6 +194,39 @@ describe("segment A contract", () => {
     assert.equal(hold?.calls?.evidence.kind, "fact");
   });
 
+  it("records a Yandex Business cabinet quote without turning it into a call forecast", () => {
+    const forecast = buildLocalForecast({
+      category: "optics",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      mapsCabinet: { priceRub: 11_400, termDays: 90 },
+    });
+    const quote = forecast.scenarios.find((scenario) => scenario.id === "maps_cabinet");
+    const test = forecast.scenarios.find((scenario) => scenario.id === "test_one_channel");
+    assert.equal(quote?.spendRub, 11_400);
+    assert.equal(quote?.lossCeilingRub, 11_400);
+    assert.equal(quote?.calls, null);
+    assert.equal(quote?.lines[0].evidence.kind, "fact");
+    assert.equal(quote?.summary.includes("не прогноз звонков"), true);
+    assert.notEqual(quote?.spendRub, 3_000);
+    assert.equal(test?.lines[0].channel, "twogis");
+    assert.equal(
+      forecast.scenarios.some((scenario) => scenario.id === "test_one_channel" && scenario.lines[0].channel === "yandex_maps"),
+      false,
+    );
+
+    assert.throws(
+      () =>
+        buildLocalForecast({
+          category: "optics",
+          monthlyBudgetRub: 100_000,
+          horizonWeeks: 8,
+          mapsCabinet: { priceRub: 11_400, termDays: 30 as 90 },
+        }),
+      /90, 180 или 360/,
+    );
+  });
+
   it("picks Avito for autoservice only because its assumed floor is the lowest", () => {
     const forecast = buildLocalForecast({ category: "autoservice", monthlyBudgetRub: 100_000, horizonWeeks: 8 });
     const test = forecast.scenarios.find((scenario) => scenario.id === "test_one_channel");

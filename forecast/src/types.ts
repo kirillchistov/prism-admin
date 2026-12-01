@@ -46,11 +46,21 @@ export interface CurrentChannelFact {
   callsPerMonth?: number;
 }
 
+export const MAPS_TERM_DAYS = [90, 180, 360] as const;
+export type MapsTermDays = (typeof MAPS_TERM_DAYS)[number];
+
+/** Amount the Yandex Business cabinet asks to pay for the whole term. Not a monthly rate. */
+export interface MapsCabinetQuote {
+  priceRub: number;
+  termDays: MapsTermDays;
+}
+
 export interface LocalBrief {
   category: LocalCategory;
   monthlyBudgetRub: number;
   horizonWeeks: number;
   currentChannels?: readonly CurrentChannelFact[];
+  mapsCabinet?: MapsCabinetQuote;
 }
 
 export interface CallRange {
@@ -69,7 +79,7 @@ export interface ScenarioLine {
   evidence: Evidence;
 }
 
-export type ScenarioId = "do_not_spend" | "hold" | "test_one_channel";
+export type ScenarioId = "do_not_spend" | "hold" | "test_one_channel" | "maps_cabinet";
 
 export interface LocalScenario {
   id: ScenarioId;

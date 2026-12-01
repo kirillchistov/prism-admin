@@ -18,7 +18,7 @@ import type {
   LocalScenario,
   ScenarioLine,
 } from "./types.ts";
-import { CHANNEL_KEYS, LOCAL_CATEGORIES } from "./types.ts";
+import { CHANNEL_KEYS, LOCAL_CATEGORIES, MAPS_TERM_DAYS } from "./types.ts";
 
 function evidenceTag(evidence: Evidence): string {
   switch (evidence.kind) {
@@ -100,6 +100,16 @@ function assertBrief(brief: LocalBrief): void {
     }
     if (fact.callsPerMonth !== undefined && (!Number.isInteger(fact.callsPerMonth) || fact.callsPerMonth < 0)) {
       throw new Error("callsPerMonth должен быть целым числом ≥ 0");
+    }
+  }
+
+  const quote = brief.mapsCabinet;
+  if (quote) {
+    if (!Number.isInteger(quote.priceRub) || quote.priceRub <= 0) {
+      throw new Error("mapsCabinet.priceRub должен быть целым числом > 0");
+    }
+    if (!MAPS_TERM_DAYS.includes(quote.termDays)) {
+      throw new Error("mapsCabinet.termDays должен быть 90, 180 или 360");
     }
   }
 }
@@ -229,6 +239,44 @@ function buildHold(brief: LocalBrief, budgetRub: number, warnings: readonly stri
   };
 }
 
+function buildMapsCabinet(brief: LocalBrief, warnings: readonly string[]): LocalScenario | null {
+  const quote = brief.mapsCabinet;
+  if (!quote) {
+    return null;
+  }
+
+  const horizonDays = Math.min(brief.horizonWeeks, MAX_HORIZON_WEEKS) * 7;
+  const extra = [...warnings];
+  if (quote.termDays > horizonDays) {
+    extra.push(
+      `Срок кабинета ${quote.termDays} дней длиннее горизонта демо. Это обязательство по подписке, не читаемый тест на ${MIN_READABLE_WEEKS} недели.`,
+    );
+  }
+  extra.push("Звонки по сумме кабинета не считаются: цена звонка по-прежнему без источника.");
+  extra.push("Бюджет брифа — за месяц, сумма кабинета — за весь срок. Модель их не делит.");
+
+  const channel = channelByKey("yandex_maps");
+  return {
+    id: "maps_cabinet",
+    title: "Срок из кабинета Яндекс Бизнеса",
+    summary: `Кабинет просит ${quote.priceRub} ₽ за ${quote.termDays} дней. Это не месячный тест и не прогноз звонков.`,
+    spendRub: quote.priceRub,
+    unspentRub: brief.monthlyBudgetRub,
+    lossCeilingRub: quote.priceRub,
+    calls: null,
+    lines: [
+      {
+        channel: channel.key,
+        name: channel.name,
+        spendRub: quote.priceRub,
+        calls: null,
+        evidence: { kind: "fact", source: "brief" },
+      },
+    ],
+    warnings: extra,
+  };
+}
+
 function buildTest(
   eligible: readonly ChannelDefinition[],
   budgetRub: number,
@@ -296,6 +344,10 @@ export function buildLocalForecast(brief: LocalBrief): LocalForecast {
   const test = buildTest(eligible, budgetRub, warnings);
   if (test) {
     scenarios.push(test);
+  }
+  const mapsCabinet = buildMapsCabinet(brief, warnings);
+  if (mapsCabinet) {
+    scenarios.push(mapsCabinet);
   }
 
   return {

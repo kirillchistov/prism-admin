@@ -1,0 +1,473 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./style.css" />
+    <title>SmartMarketer AI - Interactive Demo</title>
+
+</head>
+<body>
+    <div class="phone-container">
+        <div class="phone-notch"></div>
+        <div class="screen">
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">
+                    <div class="logo-icon">S</div>
+                    <span>SmartMarketer AI</span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-secondary);">Demo</div>
+            </div>
+
+            <!-- Scenario Selector -->
+            <div id="scenarioSelector" class="scenario-selector">
+                <h2>🎯 Choose Your Demo Scenario</h2>
+                <div class="scenario-grid">
+                    <button class="scenario-btn" onclick="loadScenario('dashboard')">
+                        <div class="scenario-icon" style="background: #eff6ff;">📊</div>
+                        <div class="scenario-content">
+                            <h3>Smart Dashboard</h3>
+                            <p>AI-powered insights & daily tasks</p>
+                        </div>
+                    </button>
+
+                    <button class="scenario-btn" onclick="loadScenario('social-post')">
+                        <div class="scenario-icon" style="background: #fef3c7;">📱</div>
+                        <div class="scenario-content">
+                            <h3>Social Media Post</h3>
+                            <p>Generate Instagram content in 30 sec</p>
+                        </div>
+                    </button>
+
+                    <button class="scenario-btn" onclick="loadScenario('gmb-post')">
+                        <div class="scenario-icon" style="background: #dcfce7;">📍</div>
+                        <div class="scenario-content">
+                            <h3>Local SEO Post</h3>
+                            <p>Google My Business optimization</p>
+                        </div>
+                    </button>
+
+                    <button class="scenario-btn" onclick="loadScenario('campaign')">
+                        <div class="scenario-icon" style="background: #fce7f3;">🎯</div>
+                        <div class="scenario-content">
+                            <h3>Quick Campaign</h3>
+                            <p>3-day sale in 5 minutes</p>
+                        </div>
+                    </button>
+
+                    <button class="scenario-btn" onclick="loadScenario('reviews')">
+                        <div class="scenario-icon" style="background: #e0e7ff;">⭐</div>
+                        <div class="scenario-content">
+                            <h3>Review Manager</h3>
+                            <p>AI-powered review responses</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="view-container">
+                <div class="dashboard">
+                    <div class="welcome-card">
+                        <h2>¡Hola, María! 👋</h2>
+                        <p>Tu Boutique Luna • Madrid, España</p>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Visitas esta semana</div>
+                            <div class="kpi-value">387</div>
+                            <div class="kpi-change positive">+23% ↑</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Nuevos seguidores</div>
+                            <div class="kpi-value">142</div>
+                            <div class="kpi-change positive">+18% ↑</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Engagement</div>
+                            <div class="kpi-value">4.8%</div>
+                            <div class="kpi-change positive">+0.9% ↑</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Ventas online</div>
+                            <div class="kpi-value">€1,240</div>
+                            <div class="kpi-change positive">+15% ↑</div>
+                        </div>
+                    </div>
+
+                    <h3 class="section-title">✨ Sugerencias Inteligentes</h3>
+
+                    <div class="suggestion-card">
+                        <div class="suggestion-icon">📸</div>
+                        <div class="suggestion-content">
+                            <h4>Publica ahora: Nuevos Zapatos</h4>
+                            <p>Tu última publicación de zapatos tuvo 3x más engagement. Crea contenido similar.</p>
+                        </div>
+                    </div>
+
+                    <div class="suggestion-card">
+                        <div class="suggestion-icon">🚀</div>
+                        <div class="suggestion-content">
+                            <h4>Impulsa tu Story de ayer</h4>
+                            <p>Está funcionando muy bien. Con €10 puedes alcanzar 2,500 personas más.</p>
+                        </div>
+                    </div>
+
+                    <div class="suggestion-card">
+                        <div class="suggestion-icon">📅</div>
+                        <div class="suggestion-content">
+                            <h4>Planifica tu semana</h4>
+                            <p>Genera automáticamente 7 días de contenido optimizado para tu audiencia.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="section-title">📊 Esta Semana</h3>
+                    <div class="chart-card">
+                        <h3>Rendimiento de Contenido</h3>
+                        <div class="bar-chart">
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 65%;"></div>
+                                <div class="bar-label">Lun</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 85%;"></div>
+                                <div class="bar-label">Mar</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 45%;"></div>
+                                <div class="bar-label">Mié</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 95%;"></div>
+                                <div class="bar-label">Jue</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 75%;"></div>
+                                <div class="bar-label">Vie</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 100%;"></div>
+                                <div class="bar-label">Sáb</div>
+                            </div>
+                            <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                                <div class="bar" style="height: 55%;"></div>
+                                <div class="bar-label">Dom</div>
+                            </div>
+                        </div>
+                        <div class="insight-card">
+                            <h4>💡 Insight Clave</h4>
+                            <p>Tus publicaciones de jueves y sábado tienen el mejor engagement. Los videos cortos obtienen 2.3x más interacciones que las fotos.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Post Generator View -->
+            <div id="socialPostView" class="view-container">
+                <div class="post-generator">
+                    <h2 style="margin-bottom: 20px;">📱 Crear Publicación Social</h2>
+
+                    <div class="form-group">
+                        <label class="form-label">Plataforma</label>
+                        <div class="platform-selector">
+                            <button class="platform-btn active" onclick="selectPlatform(this)">Instagram</button>
+                            <button class="platform-btn" onclick="selectPlatform(this)">Facebook</button>
+                            <button class="platform-btn" onclick="selectPlatform(this)">TikTok</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">¿Qué quieres promocionar?</label>
+                        <select class="form-select" id="postTopic">
+                            <option>Nueva colección de primavera</option>
+                            <option>Descuento especial fin de semana</option>
+                            <option>Producto destacado del día</option>
+                            <option>Detrás de escenas</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Tono del mensaje</label>
+                        <select class="form-select">
+                            <option>Amigable y cercano</option>
+                            <option>Profesional</option>
+                            <option>Entusiasta</option>
+                            <option>Elegante</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Detalles adicionales (opcional)</label>
+                        <textarea class="form-textarea" placeholder="Ej: Zapatos italianos, colores pasteles, descuento 20%..."></textarea>
+                    </div>
+
+                    <button class="btn-primary" onclick="generatePost()">
+                        <span>✨</span>
+                        <span>Generar Contenido con IA</span>
+                    </button>
+
+                    <div id="generatedPost" class="generated-content hidden">
+                        <h3 style="margin-bottom: 16px;">✅ ¡Listo para publicar!</h3>
+                        <div class="post-preview">
+                            <div class="post-image">👗</div>
+                            <div class="post-caption">
+                                <strong>¡La primavera ya está aquí! 🌸</strong><br><br>
+                                Descubre nuestra nueva colección con los colores más frescos y vibrantes de la temporada. Desde vestidos ligeros hasta accesorios que complementan cualquier look. ✨<br><br>
+                                Visítanos en Calle Gran Vía 42, Madrid o compra online con envío gratis este fin de semana. 💝<br>
+                                <div class="hashtags">#ModaPrimavera #LunaBoutique #Madrid #Moda #EstiloFemenino #TendenciasPrimavera #CompraLocal</div>
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button class="btn-secondary" onclick="generatePost()">🔄 Regenerar</button>
+                            <button class="btn-secondary">✏️ Editar</button>
+                            <button class="btn-primary" style="grid-column: 1 / -1;">📅 Programar Publicación</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GMB Post View -->
+            <div id="gmbPostView" class="view-container">
+                <div class="post-generator">
+                    <h2 style="margin-bottom: 20px;">📍 Google My Business Post</h2>
+
+                    <div class="form-group">
+                        <label class="form-label">Tipo de publicación</label>
+                        <select class="form-select" id="gmbType">
+                            <option>Oferta especial</option>
+                            <option>Actualización de horarios</option>
+                            <option>Nuevo producto</option>
+                            <option>Evento</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Título de la oferta</label>
+                        <input type="text" class="form-input" placeholder="Ej: 20% de descuento este fin de semana" value="Descuento de Primavera">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Fecha de finalización</label>
+                        <input type="date" class="form-input" value="2026-03-01">
+                    </div>
+
+                    <button class="btn-primary" onclick="generateGMB()">
+                        <span>✨</span>
+                        <span>Generar Publicación GMB</span>
+                    </button>
+
+                    <div id="gmbGenerated" class="gmb-preview hidden">
+                        <h4>Vista Previa - Google My Business</h4>
+                        <div class="preview-content">
+                            <strong style="font-size: 16px; display: block; margin-bottom: 8px;">🌸 ¡Descuento de Primavera!</strong>
+                            Renueva tu guardarropa con nuestra nueva colección. 20% de descuento en toda la tienda este fin de semana.<br><br>
+                            📍 Calle Gran Vía 42, Madrid<br>
+                            🕐 Lun-Sáb: 10:00-20:00<br>
+                            📞 +34 91 123 4567
+                        </div>
+                        <div class="cta-button">Ver Oferta</div>
+
+                        <div class="action-buttons mt-4">
+                            <button class="btn-secondary" onclick="generateGMB()">🔄 Regenerar</button>
+                            <button class="btn-primary" style="grid-column: 1 / -1;">✅ Publicar en GMB</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Campaign View -->
+            <div id="campaignView" class="view-container">
+                <div class="post-generator">
+                    <h2 style="margin-bottom: 20px;">🎯 Crear Campaña Rápida</h2>
+
+                    <div class="wizard-steps">
+                        <div class="wizard-step active">
+                            <div class="step-number">1</div>
+                            <div class="step-label">Objetivo</div>
+                        </div>
+                        <div class="wizard-step">
+                            <div class="step-number">2</div>
+                            <div class="step-label">Contenido</div>
+                        </div>
+                        <div class="wizard-step">
+                            <div class="step-number">3</div>
+                            <div class="step-label">Confirmar</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Tipo de campaña</label>
+                        <select class="form-select">
+                            <option>Venta de fin de semana (3 días)</option>
+                            <option>Lanzamiento de producto</option>
+                            <option>Descuento por temporada</option>
+                            <option>Campaña de lealtad</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Descuento</label>
+                        <input type="text" class="form-input" value="20%">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Presupuesto publicitario</label>
+                        <select class="form-select">
+                            <option>€30 (recomendado para 3 días)</option>
+                            <option>€50 - Mayor alcance</option>
+                            <option>€100 - Máximo impacto</option>
+                            <option>Sin anuncios pagos</option>
+                        </select>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3>📊 Estimación de Resultados</h3>
+                        <div style="padding: 16px 0;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                                <span style="font-size: 14px; color: var(--text-secondary);">Alcance estimado</span>
+                                <strong>2,500-3,200 personas</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                                <span style="font-size: 14px; color: var(--text-secondary);">Clics esperados</span>
+                                <strong>150-200</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span style="font-size: 14px; color: var(--text-secondary);">Ventas proyectadas</span>
+                                <strong>8-12 (€400-€600)</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" onclick="generateCampaign()">
+                        <span>🚀</span>
+                        <span>Crear Campaña Completa</span>
+                    </button>
+
+                    <div id="campaignGenerated" class="generated-content hidden">
+                        <h3 style="margin-bottom: 16px;">✅ Campaña Lista</h3>
+                        <div class="insight-card" style="background: #eff6ff; border-color: #93c5fd;">
+                            <h4 style="color: var(--primary);">📦 Tu campaña incluye:</h4>
+                            <p>
+                                • 6 publicaciones en redes sociales<br>
+                                • 3 anuncios de Facebook/Instagram<br>
+                                • 2 emails a tu lista de contactos<br>
+                                • 1 publicación en Google My Business<br>
+                                • Mensajes de WhatsApp Business
+                            </p>
+                        </div>
+
+                        <div class="action-buttons mt-4">
+                            <button class="btn-secondary">👁️ Vista Previa</button>
+                            <button class="btn-primary" style="grid-column: 1 / -1;">🚀 Lanzar Campaña</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reviews View -->
+            <div id="reviewsView" class="view-container">
+                <div class="post-generator">
+                    <h2 style="margin-bottom: 20px;">⭐ Gestión de Reseñas</h2>
+
+                    <div class="kpi-grid mb-4">
+                        <div class="kpi-card">
+                            <div class="kpi-label">Calificación promedio</div>
+                            <div class="kpi-value">4.7</div>
+                            <div class="stars">★★★★★</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">Reseñas totales</div>
+                            <div class="kpi-value">127</div>
+                            <div class="kpi-change positive">+8 esta semana</div>
+                        </div>
+                    </div>
+
+                    <h3 class="section-title">Reseñas Pendientes de Respuesta</h3>
+
+                    <div class="review-card">
+                        <div class="review-header">
+                            <div class="reviewer-info">
+                                <div class="reviewer-avatar">AC</div>
+                                <div>
+                                    <div class="reviewer-name">Ana Castillo</div>
+                                    <div class="review-date">Hace 2 horas</div>
+                                </div>
+                            </div>
+                            <div class="stars">★★★★★</div>
+                        </div>
+                        <div class="review-text">
+                            ¡Me encantó la atención! María fue muy amable y me ayudó a encontrar el vestido perfecto para mi evento. La calidad de las prendas es excelente. Definitivamente volveré.
+                        </div>
+                        <div class="ai-response">
+                            <div class="ai-response-label">✨ Respuesta sugerida por IA</div>
+                            <div class="ai-response-text">
+                                ¡Muchas gracias por tus palabras, Ana! 💝 Nos encanta saber que encontraste el vestido perfecto. María y todo el equipo de Luna Boutique trabajamos con pasión para ofrecer la mejor experiencia. ¡Te esperamos pronto para tu próxima visita! 🌸
+                            </div>
+                        </div>
+                        <div class="action-buttons mt-4">
+                            <button class="btn-secondary">✏️ Editar</button>
+                            <button class="btn-primary" onclick="publishReview(this)">✅ Publicar Respuesta</button>
+                        </div>
+                    </div>
+
+                    <div class="review-card">
+                        <div class="review-header">
+                            <div class="reviewer-info">
+                                <div class="reviewer-avatar">LM</div>
+                                <div>
+                                    <div class="reviewer-name">Laura Martínez</div>
+                                    <div class="review-date">Hace 1 día</div>
+                                </div>
+                            </div>
+                            <div class="stars">★★★★☆</div>
+                        </div>
+                        <div class="review-text">
+                            Bonita tienda y buena selección, pero los precios son un poco altos. Aun así, la calidad lo vale.
+                        </div>
+                        <div class="ai-response">
+                            <div class="ai-response-label">✨ Respuesta sugerida por IA</div>
+                            <div class="ai-response-text">
+                                ¡Gracias por tu comentario, Laura! 🙏 Entendemos tu punto sobre los precios. Trabajamos con marcas exclusivas y materiales de primera calidad para asegurar que cada prenda dure mucho tiempo. Además, tenemos promociones especiales cada mes. ¡Te invitamos a seguirnos en Instagram para no perderte nuestras ofertas! 😊
+                            </div>
+                        </div>
+                        <div class="action-buttons mt-4">
+                            <button class="btn-secondary">✏️ Editar</button>
+                            <button class="btn-primary" onclick="publishReview(this)">✅ Publicar Respuesta</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom padding for navigation -->
+            <div style="height: 80px;"></div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item" onclick="loadScenario('dashboard')">
+                <div class="nav-icon">🏠</div>
+                <div class="nav-label">Inicio</div>
+            </div>
+            <div class="nav-item" onclick="loadScenario('social-post')">
+                <div class="nav-icon">✨</div>
+                <div class="nav-label">Crear</div>
+            </div>
+            <div class="nav-item" onclick="loadScenario('campaign')">
+                <div class="nav-icon">🎯</div>
+                <div class="nav-label">Campañas</div>
+            </div>
+            <div class="nav-item" onclick="loadScenario('reviews')">
+                <div class="nav-icon">⭐</div>
+                <div class="nav-label">Reseñas</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./script.js"></script>
+</body>
+</html>
+

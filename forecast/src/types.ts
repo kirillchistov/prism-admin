@@ -1,0 +1,78 @@
+export const LOCAL_CATEGORIES = ["optics", "clinic", "autoservice", "fitness"] as const;
+export type LocalCategory = (typeof LOCAL_CATEGORIES)[number];
+
+export const CHANNEL_KEYS = ["yandex_maps", "twogis", "vk_ads", "yandex_direct", "avito"] as const;
+export type ChannelKey = (typeof CHANNEL_KEYS)[number];
+
+export type Evidence =
+  | { kind: "fact"; source: "brief" }
+  | { kind: "assumption"; reason: string };
+
+export interface MoneyRange {
+  lowRub: number;
+  highRub: number;
+  evidence: Evidence;
+}
+
+export interface ChannelDefinition {
+  key: ChannelKey;
+  name: string;
+  categories: readonly LocalCategory[];
+  /** Below this monthly spend the model refuses to call a test readable. Assumption, not a rate card. */
+  minimumReadableSpendRub: number;
+  readableAfterWeeks: number;
+  costPerCallRub: MoneyRange;
+  minimumSpendReason: string;
+  caution?: string;
+}
+
+export interface CurrentChannelFact {
+  channel: ChannelKey;
+  monthlySpendRub: number;
+  /** Set only when the owner counted calls. Zero is a fact. Omit when the count is unknown. */
+  callsPerMonth?: number;
+}
+
+export interface LocalBrief {
+  category: LocalCategory;
+  monthlyBudgetRub: number;
+  horizonWeeks: number;
+  currentChannels?: readonly CurrentChannelFact[];
+}
+
+export interface CallRange {
+  low: number;
+  high: number;
+  evidence: Evidence;
+  /** UI must show this string. A bare number hides whether the range is a fact or an assumption. */
+  label: string;
+}
+
+export interface ScenarioLine {
+  channel: ChannelKey;
+  name: string;
+  spendRub: number;
+  calls: CallRange | null;
+  evidence: Evidence;
+}
+
+export type ScenarioId = "do_not_spend" | "hold" | "test_one_channel";
+
+export interface LocalScenario {
+  id: ScenarioId;
+  title: string;
+  summary: string;
+  spendRub: number;
+  unspentRub: number;
+  lossCeilingRub: number;
+  calls: CallRange | null;
+  lines: ScenarioLine[];
+  warnings: string[];
+}
+
+export interface LocalForecast {
+  category: LocalCategory;
+  horizonWeeks: number;
+  outcome: "calls";
+  scenarios: LocalScenario[];
+}

@@ -1,7 +1,8 @@
+import type { SourceId } from "./sources.ts";
+import type { TwogisPlace } from "./twogis.ts";
+
 export const LOCAL_CATEGORIES = ["optics", "clinic", "autoservice", "fitness"] as const;
 export type LocalCategory = (typeof LOCAL_CATEGORIES)[number];
-
-import type { SourceId } from "./sources.ts";
 
 export const CHANNEL_KEYS = ["yandex_maps", "twogis", "vk_ads", "yandex_direct", "avito"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
@@ -61,6 +62,8 @@ export interface LocalBrief {
   horizonWeeks: number;
   currentChannels?: readonly CurrentChannelFact[];
   mapsCabinet?: MapsCabinetQuote;
+  /** When set, the 2GIS test spend is the cited Moscow «Лайт Медиа» row instead of the assumption. */
+  twogis?: TwogisPlace;
 }
 
 export interface CallRange {

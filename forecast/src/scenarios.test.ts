@@ -227,6 +227,62 @@ describe("segment A contract", () => {
     );
   });
 
+  it("uses the Moscow Light Media row when the price group is named", () => {
+    const forecast = buildLocalForecast({
+      category: "optics",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      twogis: { city: "moscow", priceGroup: 5 },
+    });
+    const test = forecast.scenarios.find((scenario) => scenario.id === "test_one_channel");
+    assert.equal(test?.lines[0].channel, "twogis");
+    assert.equal(test?.spendRub, 7_637.5);
+    assert.equal(test?.unspentRub, 92_362.5);
+    assert.equal(test?.lossCeilingRub, 7_637.5);
+    assert.equal(test?.lines[0].evidence.kind, "benchmark");
+    assert.equal(test?.calls?.evidence.kind, "assumption");
+    assert.equal(test?.calls?.low, 5);
+    assert.equal(test?.calls?.high, 26);
+    assert.equal(test?.summary.includes("Строка прайса"), true);
+    assert.equal(
+      test?.warnings.some((warning) => warning.includes("порог остаётся допущением")),
+      false,
+    );
+
+    const expensive = buildLocalForecast({
+      category: "autoservice",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      twogis: { city: "moscow", priceGroup: 1 },
+    });
+    assert.equal(
+      expensive.scenarios.find((scenario) => scenario.id === "test_one_channel")?.lines[0].channel,
+      "avito",
+    );
+
+    const cheap = buildLocalForecast({
+      category: "autoservice",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      twogis: { city: "moscow", priceGroup: 5 },
+    });
+    assert.equal(
+      cheap.scenarios.find((scenario) => scenario.id === "test_one_channel")?.lines[0].channel,
+      "twogis",
+    );
+
+    assert.throws(
+      () =>
+        buildLocalForecast({
+          category: "optics",
+          monthlyBudgetRub: 100_000,
+          horizonWeeks: 8,
+          twogis: { city: "moscow", priceGroup: 6 as 1 },
+        }),
+      /от 1 до 5/,
+    );
+  });
+
   it("picks Avito for autoservice only because its assumed floor is the lowest", () => {
     const forecast = buildLocalForecast({ category: "autoservice", monthlyBudgetRub: 100_000, horizonWeeks: 8 });
     const test = forecast.scenarios.find((scenario) => scenario.id === "test_one_channel");

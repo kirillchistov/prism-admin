@@ -19,6 +19,7 @@ import type {
   ScenarioLine,
 } from "./types.ts";
 import { CHANNEL_KEYS, LOCAL_CATEGORIES, MAPS_TERM_DAYS } from "./types.ts";
+import { formatRub, lightMediaMoscowRub, TWOGIS_CITIES, TWOGIS_PRICE_GROUPS, TWOGIS_ROW_EVIDENCE, twogisRowNote } from "./twogis.ts";
 
 function evidenceTag(evidence: Evidence): string {
   switch (evidence.kind) {
@@ -112,6 +113,23 @@ function assertBrief(brief: LocalBrief): void {
       throw new Error("mapsCabinet.termDays должен быть 90, 180 или 360");
     }
   }
+
+  const place = brief.twogis;
+  if (place) {
+    if (!TWOGIS_CITIES.includes(place.city)) {
+      throw new Error("twogis.city вне реестра прайса");
+    }
+    if (!TWOGIS_PRICE_GROUPS.includes(place.priceGroup)) {
+      throw new Error("twogis.priceGroup должен быть от 1 до 5");
+    }
+  }
+}
+
+function spendFor(channel: ChannelDefinition, brief: LocalBrief): number {
+  if (channel.key === "twogis" && brief.twogis) {
+    return lightMediaMoscowRub(brief.twogis.priceGroup);
+  }
+  return channel.minimumReadableSpendRub;
 }
 
 function sharedWarnings(brief: LocalBrief, eligibilityWeeks: number): string[] {
@@ -151,20 +169,20 @@ function testable(channel: ChannelDefinition, horizonWeeks: number): boolean {
   return !channel.citations.some((citation) => citation.blocksTest);
 }
 
-function lowestReadable(channels: readonly ChannelDefinition[]): ChannelDefinition | undefined {
-  return [...channels].sort(
-    (left, right) => left.minimumReadableSpendRub - right.minimumReadableSpendRub,
-  )[0];
+function lowestReadable(channels: readonly ChannelDefinition[], brief: LocalBrief): ChannelDefinition | undefined {
+  return [...channels].sort((left, right) => spendFor(left, brief) - spendFor(right, brief))[0];
 }
 
 function doNotSpend(
-  budgetRub: number,
+  brief: LocalBrief,
   eligible: readonly ChannelDefinition[],
   warnings: readonly string[],
 ): LocalScenario {
-  const cheapest = lowestReadable(eligible);
+  const cheapest = lowestReadable(eligible, brief);
   const floorWarning = cheapest
-    ? `Читаемый тест начинается от ${cheapest.minimumReadableSpendRub} ₽ на канале «${cheapest.name}». Это допущение о пороге, не тариф.`
+    ? cheapest.key === "twogis" && brief.twogis
+      ? `Читаемый тест начинается от ${formatRub(spendFor(cheapest, brief))} на канале «${cheapest.name}». Сумма — строка прайса, не допущение.`
+      : `Читаемый тест начинается от ${spendFor(cheapest, brief)} ₽ на канале «${cheapest.name}». Это допущение о пороге, не тариф.`
     : "На этом горизонте нет канала, который модель согласна проверить.";
 
   return {
@@ -172,7 +190,7 @@ function doNotSpend(
     title: "Не тратить",
     summary: "Рекламу не запускать. Сначала записывать, откуда каждый звонок. Потолок потерь — 0 ₽.",
     spendRub: 0,
-    unspentRub: budgetRub,
+    unspentRub: brief.monthlyBudgetRub,
     lossCeilingRub: 0,
     calls: null,
     lines: [],
@@ -278,17 +296,19 @@ function buildMapsCabinet(brief: LocalBrief, warnings: readonly string[]): Local
 }
 
 function buildTest(
+  brief: LocalBrief,
   eligible: readonly ChannelDefinition[],
-  budgetRub: number,
   warnings: readonly string[],
 ): LocalScenario | null {
-  const affordable = eligible.filter((channel) => channel.minimumReadableSpendRub <= budgetRub);
-  const channel = lowestReadable(affordable);
+  const budgetRub = brief.monthlyBudgetRub;
+  const affordable = eligible.filter((channel) => spendFor(channel, brief) <= budgetRub);
+  const channel = lowestReadable(affordable, brief);
   if (!channel) {
     return null;
   }
 
-  const spendRub = channel.minimumReadableSpendRub;
+  const quotedTwogis = channel.key === "twogis" && brief.twogis !== undefined;
+  const spendRub = spendFor(channel, brief);
   const calls = callsFromSpend(
     spendRub,
     channel.costPerCallRub.lowRub,
@@ -303,15 +323,21 @@ function buildTest(
     lineWarnings.push(channel.caution);
   }
   for (const citation of channel.citations) {
-    if (!citation.blocksTest) {
+    if (!citation.blocksTest && !(quotedTwogis && citation.sourceId === "twogisPriceList")) {
       lineWarnings.push(citation.note);
     }
   }
+  if (quotedTwogis && brief.twogis) {
+    lineWarnings.push(twogisRowNote(brief.twogis.priceGroup));
+  }
 
+  const spendLabel = quotedTwogis ? formatRub(spendRub) : `${spendRub} ₽`;
   return {
     id: "test_one_channel",
     title: "Проверить один канал",
-    summary: `Проверить «${channel.name}» на ${spendRub} ₽. Остаток бюджета не распределять. Ожидание звонков — допущение, не замер.`,
+    summary: quotedTwogis
+      ? `Проверить «${channel.name}» на ${spendLabel}. Строка прайса. Остаток бюджета не распределять. Ожидание звонков — допущение, не замер.`
+      : `Проверить «${channel.name}» на ${spendLabel}. Остаток бюджета не распределять. Ожидание звонков — допущение, не замер.`,
     spendRub,
     unspentRub: budgetRub - spendRub,
     lossCeilingRub: spendRub,
@@ -322,7 +348,7 @@ function buildTest(
         name: channel.name,
         spendRub,
         calls,
-        evidence: channel.costPerCallRub.evidence,
+        evidence: quotedTwogis ? TWOGIS_ROW_EVIDENCE : channel.costPerCallRub.evidence,
       },
     ],
     warnings: lineWarnings,
@@ -336,12 +362,12 @@ export function buildLocalForecast(brief: LocalBrief): LocalForecast {
   const warnings = sharedWarnings(brief, eligibilityWeeks);
   const eligible = channelsFor(brief.category).filter((channel) => testable(channel, eligibilityWeeks));
 
-  const scenarios: LocalScenario[] = [doNotSpend(budgetRub, eligible, warnings)];
+  const scenarios: LocalScenario[] = [doNotSpend(brief, eligible, warnings)];
   const hold = buildHold(brief, budgetRub, warnings);
   if (hold) {
     scenarios.push(hold);
   }
-  const test = buildTest(eligible, budgetRub, warnings);
+  const test = buildTest(brief, eligible, warnings);
   if (test) {
     scenarios.push(test);
   }

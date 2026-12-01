@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { CHANNELS, MEDICAL_AD_WARNING } from "./channels.ts";
+import { CHANNELS, channelByKey, MEDICAL_AD_WARNING } from "./channels.ts";
 import { buildLocalForecast, channelKeysFor, forecastKeys } from "./scenarios.ts";
+import { SOURCES } from "./sources.ts";
 import { CHANNEL_KEYS } from "./types.ts";
 import type { LocalBrief } from "./types.ts";
 
@@ -37,14 +38,20 @@ describe("segment A contract", () => {
       ["do_not_spend", "test_one_channel"],
     );
 
-    const eligible = CHANNELS.filter((channel) => channel.categories.includes("optics"));
-    const floor = Math.min(...eligible.map((channel) => channel.minimumReadableSpendRub));
+    const testable = CHANNELS.filter(
+      (channel) => channel.categories.includes("optics") && !channel.citations.some((citation) => citation.blocksTest),
+    );
+    const floor = Math.min(...testable.map((channel) => channel.minimumReadableSpendRub));
     const test = forecast.scenarios[1];
     assert.equal(test.spendRub, floor);
     assert.equal(test.unspentRub, 100_000 - floor);
     assert.equal(test.lossCeilingRub, floor);
     assert.equal(test.lines.length, 1);
-    assert.equal(test.lines[0].channel, "yandex_maps");
+    assert.equal(test.lines[0].channel, "twogis");
+    assert.equal(
+      test.warnings.some((warning) => warning.includes("прайс")),
+      true,
+    );
     assert.equal(test.calls?.label.includes("допущение, не замер"), true);
     assert.equal(test.calls?.low, 6);
     assert.equal(test.calls?.high, 34);
@@ -147,6 +154,44 @@ describe("segment A contract", () => {
         }),
       /Неизвестный канал/,
     );
+  });
+
+  it("keeps cited platform limits out of the test spend and the call price", () => {
+    assert.equal(
+      CHANNELS.every((channel) => channel.costPerCallRub.evidence.kind === "assumption"),
+      true,
+    );
+    for (const channel of CHANNELS) {
+      for (const citation of channel.citations) {
+        assert.equal(citation.sourceId in SOURCES, true);
+      }
+    }
+
+    const maps = channelByKey("yandex_maps");
+    assert.equal(maps.citations[0]?.blocksTest, true);
+    const forecast = buildLocalForecast({ category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 12 });
+    assert.equal(
+      forecast.scenarios.every((scenario) => scenario.warnings.some((warning) => warning.includes("90"))),
+      true,
+    );
+    assert.equal(
+      forecast.scenarios.some((scenario) => scenario.lines.some((line) => line.channel === "yandex_maps")),
+      false,
+    );
+
+    const direct = channelByKey("yandex_direct");
+    assert.equal(direct.citations[0]?.platformMinimumRub?.amount, 300);
+    assert.notEqual(direct.minimumReadableSpendRub, 300);
+
+    const held = buildLocalForecast({
+      category: "optics",
+      monthlyBudgetRub: 30_000,
+      horizonWeeks: 8,
+      currentChannels: [{ channel: "yandex_maps", monthlySpendRub: 12_000, callsPerMonth: 5 }],
+    });
+    const hold = held.scenarios.find((scenario) => scenario.id === "hold");
+    assert.equal(hold?.lines[0].channel, "yandex_maps");
+    assert.equal(hold?.calls?.evidence.kind, "fact");
   });
 
   it("picks Avito for autoservice only because its assumed floor is the lowest", () => {

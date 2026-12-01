@@ -5,6 +5,7 @@ import {
   MEDICAL_AD_WARNING,
   MIN_READABLE_WEEKS,
 } from "./channels.ts";
+import { SOURCES } from "./sources.ts";
 import type {
   CallRange,
   ChannelDefinition,
@@ -19,10 +20,20 @@ import type {
 } from "./types.ts";
 import { CHANNEL_KEYS, LOCAL_CATEGORIES } from "./types.ts";
 
+function evidenceTag(evidence: Evidence): string {
+  switch (evidence.kind) {
+    case "fact":
+      return "факт прошлого периода";
+    case "benchmark":
+      return `бенчмарк · ${SOURCES[evidence.sourceId].title}`;
+    case "assumption":
+      return "допущение, не замер";
+  }
+}
+
 function callLabel(low: number, high: number, evidence: Evidence): string {
   const range = low === high ? String(low) : `${low}–${high}`;
-  const tag = evidence.kind === "fact" ? "факт прошлого периода" : "допущение, не замер";
-  return `${range} звонков · ${tag}`;
+  return `${range} звонков · ${evidenceTag(evidence)}`;
 }
 
 export function callsFromSpend(
@@ -105,13 +116,29 @@ function sharedWarnings(brief: LocalBrief, eligibilityWeeks: number): string[] {
     warnings.push(MEDICAL_AD_WARNING);
   }
 
-  const allowed = new Set(channelsFor(brief.category).map((channel) => channel.key));
+  const categoryChannels = channelsFor(brief.category);
+  for (const channel of categoryChannels) {
+    for (const citation of channel.citations) {
+      if (citation.blocksTest) {
+        warnings.push(citation.note);
+      }
+    }
+  }
+
+  const allowed = new Set(categoryChannels.map((channel) => channel.key));
   for (const fact of brief.currentChannels ?? []) {
     if (!allowed.has(fact.channel)) {
       warnings.push(`Канал «${channelByKey(fact.channel).name}» для этой категории не считается.`);
     }
   }
   return warnings;
+}
+
+function testable(channel: ChannelDefinition, horizonWeeks: number): boolean {
+  if (channel.readableAfterWeeks > horizonWeeks) {
+    return false;
+  }
+  return !channel.citations.some((citation) => citation.blocksTest);
 }
 
 function lowestReadable(channels: readonly ChannelDefinition[]): ChannelDefinition | undefined {
@@ -227,6 +254,11 @@ function buildTest(
   if (channel.caution) {
     lineWarnings.push(channel.caution);
   }
+  for (const citation of channel.citations) {
+    if (!citation.blocksTest) {
+      lineWarnings.push(citation.note);
+    }
+  }
 
   return {
     id: "test_one_channel",
@@ -254,7 +286,7 @@ export function buildLocalForecast(brief: LocalBrief): LocalForecast {
   const budgetRub = brief.monthlyBudgetRub;
   const eligibilityWeeks = Math.min(brief.horizonWeeks, MAX_HORIZON_WEEKS);
   const warnings = sharedWarnings(brief, eligibilityWeeks);
-  const eligible = channelsFor(brief.category).filter((channel) => channel.readableAfterWeeks <= eligibilityWeeks);
+  const eligible = channelsFor(brief.category).filter((channel) => testable(channel, eligibilityWeeks));
 
   const scenarios: LocalScenario[] = [doNotSpend(budgetRub, eligible, warnings)];
   const hold = buildHold(brief, budgetRub, warnings);

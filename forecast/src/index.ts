@@ -7,8 +7,11 @@ export {
   MIN_READABLE_WEEKS,
 } from "./channels.ts";
 export { buildLocalForecast, callsFromSpend, channelKeysFor } from "./scenarios.ts";
+export { SOURCES, sourceById } from "./sources.ts";
+export type { CitedSource, SourceId } from "./sources.ts";
 export type {
   CallRange,
+  ChannelCitation,
   ChannelDefinition,
   ChannelKey,
   CurrentChannelFact,

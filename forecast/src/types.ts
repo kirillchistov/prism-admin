@@ -1,12 +1,24 @@
 export const LOCAL_CATEGORIES = ["optics", "clinic", "autoservice", "fitness"] as const;
 export type LocalCategory = (typeof LOCAL_CATEGORIES)[number];
 
+import type { SourceId } from "./sources.ts";
+
 export const CHANNEL_KEYS = ["yandex_maps", "twogis", "vk_ads", "yandex_direct", "avito"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 
 export type Evidence =
   | { kind: "fact"; source: "brief" }
-  | { kind: "assumption"; reason: string };
+  | { kind: "assumption"; reason: string }
+  | { kind: "benchmark"; sourceId: SourceId };
+
+export interface ChannelCitation {
+  sourceId: SourceId;
+  note: string;
+  /** A cited constraint that forbids using this channel as an automatic test. */
+  blocksTest: boolean;
+  /** Platform floor. It is not the readable-test spend. */
+  platformMinimumRub?: { amount: number; per: "week" | "month" };
+}
 
 export interface MoneyRange {
   lowRub: number;
@@ -23,6 +35,7 @@ export interface ChannelDefinition {
   readableAfterWeeks: number;
   costPerCallRub: MoneyRange;
   minimumSpendReason: string;
+  citations: readonly ChannelCitation[];
   caution?: string;
 }
 

@@ -1,0 +1,105 @@
+:root {
+  color: #1c1917;
+  background: #f6f3ee;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  line-height: 1.45;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+h1,
+h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+form,
+.card,
+.plan {
+  background: #fff;
+  border: 1px solid #e4ddd2;
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
+
+button {
+  justify-self: start;
+  background: #1c1917;
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+
+.brand {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  margin-bottom: 0;
+}
+
+.card + .card,
+.plan {
+  margin-top: 0.75rem;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #efe7da;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.75rem;
+}
+
+.tag[data-kind="benchmark"] {
+  background: #d9ead3;
+}
+
+.tag[data-kind="fact"] {
+  background: #d6e3f0;
+}
+
+.tag[data-kind="rule"] {
+  background: #f3e5d8;
+}
+
+.warnings {
+  color: #6b5344;
+  font-size: 0.92rem;
+}
+
+#error:empty {
+  display: none;
+}
+
+#error {
+  color: #8a2b2b;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "prismb-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "node --experimental-strip-types --test src/render.test.ts"
+  },
+  "devDependencies": {
+    "vite": "^7.2.7"
+  }
+}

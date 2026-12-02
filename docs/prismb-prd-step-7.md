@@ -15,7 +15,7 @@
 
 Предупреждения сценария разбор не заменяет. Тексты объявлений не пишет.
 
-Функция — `explainForecast` в [`forecast/src/explain.ts`](../forecast/src/explain.ts).
+Функция — `explainForecast` в [`forecast/src/explain.ts`](../forecast/src/explain.ts). Экран, который показывает эти метки рядом с цифрами, — в [prismb-prd-step-8.md](prismb-prd-step-8.md).
 
 ## Файлы этого коммита
 

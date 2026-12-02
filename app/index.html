@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PriSMB</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="brand">PriSMB</p>
+        <h1>Сценарии по звонкам</h1>
+        <p>Цифра без метки здесь не показывается. Новых сумм экран не считает.</p>
+      </header>
+      <form id="brief">
+        <label>
+          Точки
+          <select name="category">
+            <option value="optics">Оптика</option>
+            <option value="clinic">Клиника</option>
+            <option value="autoservice">Автосервис</option>
+            <option value="fitness">Фитнес</option>
+          </select>
+        </label>
+        <label>
+          Бюджет в месяц, ₽
+          <input name="monthlyBudgetRub" type="number" min="0" step="1" value="100000" required />
+        </label>
+        <label>
+          Горизонт, недели
+          <input name="horizonWeeks" type="number" min="1" step="1" value="8" required />
+        </label>
+        <label>
+          2ГИС, Москва, группа
+          <select name="priceGroup">
+            <option value="">Не знаю</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+        <button type="submit">Посчитать</button>
+        <p id="error" role="alert"></p>
+      </form>
+      <section id="result"></section>
+      <section id="plan"></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

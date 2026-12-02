@@ -13,7 +13,7 @@
 
 Сценария нет в прогнозе — ошибка, а не пустой план. Тексты объявлений план не пишет.
 
-Функция — `planFor` в [`forecast/src/plan.ts`](../forecast/src/plan.ts).
+Функция — `planFor` в [`forecast/src/plan.ts`](../forecast/src/plan.ts). Разбор, какое число факт, допущение, бенчмарк или правило, — в [prismb-prd-step-7.md](prismb-prd-step-7.md).
 
 ## Файлы этого коммита
 

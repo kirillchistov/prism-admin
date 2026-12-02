@@ -7,12 +7,14 @@ export {
   MIN_READABLE_WEEKS,
 } from "./channels.ts";
 export { BRIEF_QUESTIONS, CATEGORY_LABELS, runBrief } from "./brief.ts";
+export { explainForecast } from "./explain.ts";
 export { planFor } from "./plan.ts";
 export { buildLocalForecast, callsFromSpend, channelKeysFor } from "./scenarios.ts";
 export { SOURCES, sourceById } from "./sources.ts";
 export { formatRub, lightMediaMoscowRub, TWOGIS_LIGHT_MEDIA_MOSCOW_KOPECKS } from "./twogis.ts";
 export type { TwogisCity, TwogisPlace, TwogisPriceGroup } from "./twogis.ts";
 export type { ActionPlan, WeekAction } from "./plan.ts";
+export type { ExplanationItem, ExplanationTag } from "./explain.ts";
 export type { BriefQuestion } from "./brief.ts";
 export type { CitedSource, SourceId } from "./sources.ts";
 export type {

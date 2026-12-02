@@ -319,6 +319,7 @@ input:focus, select:focus { outline: 3px solid rgba(21, 94, 239, 0.18); border-c
 .sheet th, .sheet td { padding: 0.75rem 0.9rem; text-align: left; border-bottom: 1px solid var(--line); }
 .sheet th { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .sheet tr:last-child td { border-bottom: 0; }
+.sheet tr.is-chosen td { background: #eef4ff; }
 
 .facts { display: grid; gap: 0.15rem; margin: 0 0 1rem; }
 .facts div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }

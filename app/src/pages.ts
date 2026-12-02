@@ -254,46 +254,105 @@ function demoForm(brief: LocalBrief): string {
   </form>`;
 }
 
-function dashboard(view: ScreenView): string {
-  const items = scenarioItems(view);
-  const spend = items.find((item) => item.text.startsWith("Расход")) ?? items[0];
-  const calls = items.find((item) => item.text.includes("звонк") || item.text.startsWith("Звонки"));
-  if (!spend) {
+function spendTitle(view: ScreenView): string {
+  switch (view.scenario.id) {
+    case "test_one_channel":
+      return "На проверку";
+    case "maps_cabinet":
+      return "Кабинет";
+    case "hold":
+      return "Текущий расход";
+    case "do_not_spend":
+      return "Расход";
+  }
+}
+
+function callFigure(view: ScreenView): string {
+  const calls = view.scenario.calls;
+  if (!calls) {
+    return "без диапазона";
+  }
+  return calls.low === calls.high ? String(calls.low) : `${calls.low}–${calls.high}`;
+}
+
+function callTag(view: ScreenView): string {
+  const item = scenarioItems(view).find((entry) => entry.text.includes("звонк") || entry.text.startsWith("Звонки"));
+  return item ? tag(item.label, item.tag.kind) : tag("правило, не замер", "rule");
+}
+
+function spendItem(view: ScreenView): ExplanationItem {
+  const item = scenarioItems(view).find((entry) => entry.text.startsWith("Расход")) ?? scenarioItems(view)[0];
+  if (!item) {
     throw new Error("У сценария нет разбора");
   }
+  return item;
+}
+
+function decisionRows(view: ScreenView): string {
+  if (view.scenario.lines.length === 0) {
+    return "";
+  }
+  const rows = view.scenario.lines
+    .map((line) => {
+      const calls = line.calls?.label ?? "Звонки по строке не считаются.";
+      return `<tr class="is-chosen"><td>${escapeHtml(line.name)}</td><td>${escapeHtml(formatRub(line.spendRub))}</td><td>${escapeHtml(calls)}</td></tr>`;
+    })
+    .join("");
+  return `<table class="sheet"><thead><tr><th>Канал сценария</th><th>Сумма</th><th>Звонки</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function channelRole(view: ScreenView, channelKey: string, blocked: boolean): string {
+  const chosen = view.scenario.lines.some((line) => line.channel === channelKey);
+  if (!chosen) {
+    return blocked ? "закрыт" : "можно проверить";
+  }
+  switch (view.scenario.id) {
+    case "hold":
+      return "текущий расход";
+    case "maps_cabinet":
+      return "сумма кабинета";
+    default:
+      return "проверка";
+  }
+}
+
+function dashboard(view: ScreenView): string {
+  const spend = spendItem(view);
   const budgetNote = view.source.origin === "brief" ? FACT : EXAMPLE;
   const title = view.source.origin === "brief" ? CATEGORY_LABELS[view.source.brief.category] : "Пример оптики";
   const warnings = view.scenario.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
   return `${banner(view.source)}
-    <header class="page-head"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(view.scenario.title)}. Это не отчёт кабинета.</p></header>
+    <header class="page-head"><h1>${escapeHtml(title)}</h1><p><strong>${escapeHtml(view.scenario.title)}.</strong> ${escapeHtml(view.scenario.summary)}</p></header>
     <section class="kpis">
       ${kpi("Бюджет", formatRub(view.source.brief.monthlyBudgetRub), budgetNote)}
-      ${kpi("Расход", formatRub(view.scenario.spendRub), tag(spend.label, spend.tag.kind))}
-      ${kpi("Звонки", calls?.text ?? "Звонки не считаем.", calls ? tag(calls.label, calls.tag.kind) : tag("правило, не замер", "rule"))}
-      ${kpi("Не раздаём", formatRub(view.scenario.unspentRub), tag(spend.label, spend.tag.kind))}
+      ${kpi(spendTitle(view), formatRub(view.scenario.spendRub), tag(spend.label, spend.tag.kind))}
+      ${kpi("Звонки", callFigure(view), callTag(view))}
+      ${kpi("Остаётся", formatRub(view.scenario.unspentRub), tag(spend.label, spend.tag.kind))}
     </section>
+    ${decisionRows(view)}
     <div class="split">
       <section class="panel">${renderPlan(view.forecast, view.scenario.id)}</section>
-      <section class="panel"><h2>Предупреждения</h2><ul class="warnings">${warnings}</ul></section>
+      <section class="panel"><h2>Оговорки сценария</h2><ul class="warnings">${warnings}</ul></section>
     </div>`;
 }
 
 function sales(view: ScreenView): string {
-  const spend = scenarioItems(view)[0];
-  const note = spend ? tag(spend.label, spend.tag.kind) : EXAMPLE;
+  const spend = spendItem(view);
+  const note = tag(spend.label, spend.tag.kind);
   return `${banner(view.source)}
-    <header class="page-head"><h1>Продажи</h1><p>Заказов и выручки в демо нет. Рядом с выбранным сценарием виден потолок потерь.</p></header>
+    <header class="page-head"><h1>Продажи</h1><p>В сценарии «${escapeHtml(view.scenario.title)}» на кон поставлено ${escapeHtml(formatRub(view.scenario.lossCeilingRub))}. Это потолок потерь. Выручки демо не считает.</p></header>
     <section class="kpis">
       ${kpi("Потолок потерь", formatRub(view.scenario.lossCeilingRub), note)}
-      ${kpi("Не раздаём", formatRub(view.scenario.unspentRub), note)}
+      ${kpi("Остаётся", formatRub(view.scenario.unspentRub), note)}
     </section>`;
 }
 
 function leads(view: ScreenView): string {
-  const calls = scenarioItems(view).find((item) => item.text.includes("звонк") || item.text.startsWith("Звонки"));
+  const calls = view.scenario.calls;
+  const text = calls ? calls.label : "Звонки по этому сценарию не считаются.";
   return `${banner(view.source)}
-    <header class="page-head"><h1>Лиды</h1><p>Отдельной воронки нет. В демо лид — это звонок, и только если его посчитали.</p></header>
-    <article class="panel"><p>${escapeHtml(calls?.text ?? "Звонки не считаем.")} ${calls ? tag(calls.label, calls.tag.kind) : tag("правило, не замер", "rule")}</p></article>`;
+    <header class="page-head"><h1>Лиды</h1><p>Лид сценария «${escapeHtml(view.scenario.title)}» — звонок. Диапазон ${escapeHtml(callFigure(view))}.</p></header>
+    <article class="panel"><p>${escapeHtml(text)} ${callTag(view)}</p></article>`;
 }
 
 function traffic(view: ScreenView): string {
@@ -301,64 +360,75 @@ function traffic(view: ScreenView): string {
   const rows = channelsFor(view.source.brief.category)
     .map((channel) => {
       const blocked = channel.citations.some((citation) => citation.blocksTest);
-      return `<tr><td>${escapeHtml(channel.name)}</td><td>${escapeHtml(formatRub(channel.minimumReadableSpendRub))}</td><td>${blocked ? "закрыт" : "можно проверить"}</td></tr>`;
+      const role = channelRole(view, channel.key, blocked);
+      const mark = role === "можно проверить" || role === "закрыт" ? "" : " class=\"is-chosen\"";
+      return `<tr${mark}><td>${escapeHtml(channel.name)}</td><td>${escapeHtml(formatRub(channel.minimumReadableSpendRub))}</td><td>${escapeHtml(role)}</td></tr>`;
     })
     .join("");
   return `${banner(view.source)}
-    <header class="page-head"><h1>Трафик</h1><p>Визиты не измеряем. Ниже пороги читаемого теста для категории «${escapeHtml(label)}».</p></header>
-    <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>Автотест</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="fine">Пороги без строки прайса — допущение, не тариф. У Яндекс Карт автотест закрыт: срок подписки длиннее горизонта демо.</p>`;
+    <header class="page-head"><h1>Трафик</h1><p>Пороги читаемого теста для категории «${escapeHtml(label)}». Сценарий «${escapeHtml(view.scenario.title)}» отмечает канал, который открывает.</p></header>
+    <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="fine">Порог без строки прайса — допущение о читаемом тесте. У Яндекс Карт автотест закрыт: срок подписки длиннее горизонта демо.</p>`;
 }
 
 function report(view: ScreenView): string {
-  const whose = view.source.origin === "brief" ? "выбранного сценария" : "примера";
   return `${banner(view.source)}
-    <header class="page-head"><h1>Недельный отчёт</h1><p>Это план ${whose}, не факт прошедшей недели.</p></header>
+    <header class="page-head"><h1>Недельный отчёт</h1><p>Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}». ${escapeHtml(view.scenario.summary)}</p></header>
     <section class="panel">${renderPlan(view.forecast, view.scenario.id)}</section>`;
 }
 
 function advisor(view: ScreenView): string {
   return `${banner(view.source)}
-    <header class="page-head"><h1>Разбор</h1><p>Чат здесь не отвечает и новых сумм не считает.</p></header>
+    <header class="page-head"><h1>Разбор</h1><p>Все сценарии этого брифа. У каждой цифры своя метка. Выбран сейчас «${escapeHtml(view.scenario.title)}».</p></header>
     <section class="panel stack">${renderForecast(view.forecast)}</section>`;
 }
 
 function competitors(view: ScreenView): string {
   const label = CATEGORY_LABELS[view.source.brief.category];
-  const names = channelsFor(view.source.brief.category).map((channel) => `<li>${escapeHtml(channel.name)}</li>`).join("");
+  const names = channelsFor(view.source.brief.category)
+    .map((channel) => {
+      const chosen = view.scenario.lines.some((line) => line.channel === channel.key);
+      const mark = chosen ? " · проверка" : "";
+      return `<li>${escapeHtml(channel.name)}${escapeHtml(mark)}</li>`;
+    })
+    .join("");
   return `${banner(view.source)}
-    <header class="page-head"><h1>Конкуренты</h1><p>Видимость и чужие ставки не считаем.</p></header>
-    <section class="panel"><h2>Каналы, которые рассматриваем для категории «${escapeHtml(label)}»</h2><ul>${names}</ul></section>`;
+    <header class="page-head"><h1>Конкуренты</h1><p>Каналы категории «${escapeHtml(label)}», среди которых сценарий «${escapeHtml(view.scenario.title)}» выбирает проверку. Чужих ставок на экране нет.</p></header>
+    <section class="panel"><ul>${names}</ul></section>`;
 }
 
-function content(): string {
-  return `<header class="page-head"><h1>Контент</h1><p>Тексты объявлений этот экран не готовит.</p></header>
-    <section class="panel"><p>${escapeHtml(MEDICAL_AD_WARNING)}</p><p>Для остальных категорий тоже нет генератора текстов. В плане записано другое: фиксировать звонки и их источник.</p></section>`;
+function content(view: ScreenView): string {
+  return `<header class="page-head"><h1>Контент</h1><p>Тексты объявлений этот экран не готовит. Сценарий «${escapeHtml(view.scenario.title)}» фиксирует звонки и их источник.</p></header>
+    <section class="panel"><p>${escapeHtml(MEDICAL_AD_WARNING)}</p><p>Для остальных категорий тоже нет генератора текстов. В недельном плане записано, что считать: звонки и источник.</p></section>`;
 }
 
 function profile(view: ScreenView): string {
   const brief = view.source.brief;
   const place = brief.twogis ? `Москва, группа ${brief.twogis.priceGroup}` : "Город и группа не заданы";
+  const calls = view.scenario.calls?.label ?? "по сценарию не считаются";
   return `${banner(view.source)}
-    <header class="page-head"><h1>Профиль</h1><p>Подписки на экране нет.</p></header>
+    <header class="page-head"><h1>Профиль</h1><p>Бриф, из которого собраны экраны, и сценарий «${escapeHtml(view.scenario.title)}».</p></header>
     <section class="panel">
       <dl class="facts">
         <div><dt>Точки</dt><dd>${escapeHtml(CATEGORY_LABELS[brief.category])}</dd></div>
         <div><dt>Бюджет</dt><dd>${escapeHtml(formatRub(brief.monthlyBudgetRub))}</dd></div>
         <div><dt>Горизонт</dt><dd>${brief.horizonWeeks} недель</dd></div>
         <div><dt>2ГИС</dt><dd>${escapeHtml(place)}</dd></div>
+        <div><dt>Сценарий</dt><dd>${escapeHtml(view.scenario.title)}</dd></div>
+        <div><dt>Сумма сценария</dt><dd>${escapeHtml(formatRub(view.scenario.spendRub))}</dd></div>
+        <div><dt>Звонки</dt><dd>${escapeHtml(calls)}</dd></div>
       </dl>
       <a class="btn" href="/demo">Открыть бриф</a>
     </section>`;
 }
 
 function pageBody(page: PageId, source: ScreenSource): string {
-  const view = page === "landing" || page === "content" ? null : viewOf(source);
+  const view = page === "landing" ? null : viewOf(source);
   switch (page) {
     case "landing":
       return landing();
     case "demo":
-      return `<header class="page-head"><h1>Бриф</h1><p>Своих сумм у экрана нет. Метка остаётся рядом с цифрой.</p></header>${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan"></section>`;
+      return `<header class="page-head"><h1>Бриф</h1><p>Шесть ответов становятся сценариями. Метка остаётся рядом с цифрой, план берётся из выбранного сценария.</p></header>${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan"></section>`;
     case "dashboard":
       return dashboard(view as ScreenView);
     case "sales":
@@ -374,7 +444,7 @@ function pageBody(page: PageId, source: ScreenSource): string {
     case "competitors":
       return competitors(view as ScreenView);
     case "content":
-      return content();
+      return content(view as ScreenView);
     case "profile":
       return profile(view as ScreenView);
   }

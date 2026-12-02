@@ -99,6 +99,18 @@ describe("landing and demo shell", () => {
     assert.equal(saved?.brief.category, "autoservice");
   });
 
+  it("shows the chosen scenario on the dashboard, leads, traffic and sales", () => {
+    const dashboard = renderDocument("/dashboard");
+    assert.equal(dashboard.includes("Проверить один канал"), true);
+    assert.equal(dashboard.includes("2ГИС"), true);
+    assert.match(dashboard, /6–34/);
+    assert.equal(dashboard.includes("Остаётся"), true);
+    assert.match(renderDocument("/analytics"), /2ГИС[\s\S]{0,120}проверка/);
+    assert.match(renderDocument("/leads"), /6–34/);
+    assert.equal(renderDocument("/sales").includes("Потолок потерь"), true);
+    assert.equal(renderDocument("/profile").includes("Проверить один канал"), true);
+  });
+
   it("opens every former section", () => {
     for (const route of APP_ROUTES) {
       const html = renderDocument(route.path);

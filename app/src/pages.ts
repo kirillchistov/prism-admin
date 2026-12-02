@@ -1,5 +1,5 @@
-import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, runBrief } from "../../forecast/src/index.ts";
-import type { ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
+import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief } from "../../forecast/src/index.ts";
+import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderPlan } from "./render.ts";
 import { APP_ROUTES, pageFromPath } from "./routes.ts";
 import type { PageId } from "./routes.ts";
@@ -70,51 +70,159 @@ function brand(): string {
   return `<a class="brand" href="/"><span class="mark" aria-hidden="true">P</span><span>PriSMB</span></a>`;
 }
 
+function callBasis(calls: CallRange): string {
+  switch (calls.evidence.kind) {
+    case "fact":
+      return "Диапазон взят из факта, который вы назвали.";
+    case "benchmark":
+      return "Диапазон опирается на бенчмарк.";
+    case "assumption":
+      return "Диапазон посчитан из допущения о цене звонка.";
+  }
+}
+
 function landing(): string {
   const preview = viewOf(sampleSource());
-  const calls = preview.scenario.calls?.label ?? "Звонки не считаем.";
+  const { scenario, source } = preview;
+  const line = scenario.lines[0];
+  const calls = scenario.calls;
+  const channel = line?.name ?? scenario.title;
+  const budget = formatRub(source.brief.monthlyBudgetRub);
+  const spend = formatRub(scenario.spendRub);
+  const kept = formatRub(scenario.unspentRub);
+  const range = calls ? `${calls.low}–${calls.high}` : "—";
+  const category = CATEGORY_LABELS[source.brief.category];
+  const weeks = planFor(preview.forecast, scenario.id).weeks.length;
+  const followUp = weeks > 1 ? `Недели 2–${weeks}. Записывать звонки и откуда они пришли.` : "";
+  const spendBasis = line?.evidence.kind === "benchmark" ? "Сумма проверки взята из прайса." : "Сумма проверки — порог канала.";
+  const basis = calls ? `${callBasis(calls)} ${spendBasis}` : spendBasis;
   return `<div class="landing">
     <header class="topbar">
-      ${brand()}
-      <a class="btn" href="/demo">Демо</a>
+      <div class="landing-nav">
+        ${brand()}
+        <nav class="nav-links" aria-label="Разделы">
+          <a href="#get">Что получите</a>
+          <a href="#example">Пример</a>
+          <a href="#who">Кому</a>
+        </nav>
+        <a class="btn" href="/demo"><span class="btn-ico" aria-hidden="true">→</span>Разобрать бюджет</a>
+      </div>
     </header>
     <section class="hero">
-      <div class="hero-copy">
-        <p class="pill">Независимый советник для сети точек</p>
-        <h1>Куда отдать следующий бюджет, не обещая выручку</h1>
-        <p class="lede">PriSMB считает звонки, ставит метку у каждой цифры и может сказать «не тратить». Цифру считает не чат.</p>
-        <div class="hero-actions">
-          <a class="btn" href="/demo">Разобрать свой бюджет</a>
-          <a class="btn btn-ghost" href="/dashboard">Смотреть пример</a>
+      <p class="eyebrow"><i></i>Для сети из нескольких точек</p>
+      <h1>Следующий бюджет приводит <em>звонки</em></h1>
+      <p class="lede">За шесть вопросов PriSMB называет канал, сумму проверки и диапазон звонков. План на недели можно отдать подрядчику. Остаток месяца остаётся у вас.</p>
+      <div class="cta-row">
+        <a class="btn" href="/demo"><span class="btn-ico" aria-hidden="true">→</span>Разобрать свой бюджет</a>
+        <a class="btn btn-ghost" href="/dashboard">Смотреть пример</a>
+      </div>
+      <div class="stage">
+        <div class="rail" aria-hidden="true">
+          <div><b>01</b><span>Бриф</span></div>
+          <div class="is-on"><b>02</b><span>Решение</span></div>
+          <div><b>03</b><span>План</span></div>
+        </div>
+        <div class="screen-frame">
+          <div class="ui-top">
+            <span class="ui-kicker">Решение · ${escapeHtml(category.toLowerCase())} · ${source.brief.horizonWeeks} недель</span>
+            <span class="tag">пример расчёта</span>
+          </div>
+          <div class="kpis">
+            <article class="kpi"><b>${escapeHtml(budget)}</b><span>бюджет месяца</span></article>
+            <article class="kpi"><b>${escapeHtml(spend)}</b><span>проверка · ${escapeHtml(channel)}</span></article>
+            <article class="kpi"><b>${escapeHtml(range)}</b><span>звонков за эту сумму</span></article>
+          </div>
+          <table class="sheet">
+            <tbody>
+              <tr><td>Канал</td><td>${escapeHtml(channel)}</td></tr>
+              <tr><td>На проверку</td><td>${escapeHtml(spend)}</td></tr>
+              <tr><td>Звонки</td><td>${escapeHtml(range)}</td></tr>
+              <tr class="total"><td>Остаётся у вас</td><td>${escapeHtml(kept)}</td></tr>
+            </tbody>
+          </table>
+          <ul class="check">
+            <li><span>Неделя 1</span><span>Запустить «${escapeHtml(channel)}» на ${escapeHtml(spend)}.</span></li>
+            ${followUp ? `<li><span>Дальше</span><span>${escapeHtml(followUp)}</span></li>` : ""}
+          </ul>
+          <p class="note">Пример расчёта. ${escapeHtml(basis)}</p>
         </div>
       </div>
-      <aside class="preview">
-        <p class="eyebrow">Пример · оптика</p>
-        <h2>${escapeHtml(preview.scenario.title)}</h2>
-        <p class="preview-figure">${escapeHtml(formatRub(preview.scenario.spendRub))}</p>
-        <p>${escapeHtml(calls)}</p>
-        <p class="fine">Не раздаём ${escapeHtml(formatRub(preview.scenario.unspentRub))}</p>
-      </aside>
     </section>
-    <section class="section">
-      <p class="eyebrow">Ситуация</p>
-      <h2>Знакомо?</h2>
-      <div class="cards cards-3">
-        <article class="panel"><h3>Деньги уходят, а что они принесли — неясно</h3><p>Показываем диапазон звонков и метку. Выручку с рекламы не рисуем.</p></article>
-        <article class="panel"><h3>На эксперимент жалко весь бюджет</h3><p>Читаемый тест ограничен порогом канала. Остаток не раздаём по другим площадкам.</p></article>
-        <article class="panel"><h3>Чужой отчёт нечем проверить</h3><p>Факт — только то, что назвал собственник: расход, звонки или сумма из кабинета.</p></article>
+    <section class="section" id="get">
+      <h2>Что вы забираете с экрана</h2>
+      <p class="sub">Один ответ на вопрос, куда отдать бюджет этого месяца. Цифры ниже — тот же пример оптики.</p>
+      <div class="loop">
+        <article><span class="n">01</span><strong>Канал</strong><p>Одна площадка, которую можно прочитать за срок брифа. В примере это ${escapeHtml(channel)}.</p></article>
+        <article><span class="n">02</span><strong>Сумма</strong><p>На проверку уходит порог канала: ${escapeHtml(spend)} из ${escapeHtml(budget)}.</p></article>
+        <article><span class="n">03</span><strong>Звонки</strong><p>Диапазон ${escapeHtml(range)}, с которым сверяете факт ближайших недель.</p></article>
+        <article><span class="n">04</span><strong>План</strong><p>${weeks} недели действий. Текст копируется и уходит подрядчику.</p></article>
       </div>
     </section>
-    <section class="section section-muted">
-      <p class="eyebrow">Демо</p>
-      <h2>Что умеет это демо</h2>
-      <div class="cards cards-3">
-        <article class="panel"><h3>Метки</h3><p>Факт, допущение, бенчмарк или правило. Голой цифры на экране нет.</p></article>
-        <article class="panel"><h3>Один канал или отказ</h3><p>Если порог выше бюджета или срок короче четырёх недель, рекламу не запускаем.</p></article>
-        <article class="panel"><h3>План на недели</h3><p>Выбранный сценарий раскладывается на действия. Новой цели план не назначает.</p></article>
+    <section class="section" id="example">
+      <div class="split">
+        <div class="copy">
+          <div class="idx">01 · Бриф</div>
+          <h3>Шесть вопросов, и расчёт уже есть</h3>
+          <p>Вы называете точки, бюджет и срок. Расход, число звонков и сумма из кабинета, если они у вас есть, входят как ваши факты.</p>
+          <ul>
+            <li>Категория, сумма месяца и горизонт</li>
+            <li>Город и группа 2ГИС, когда они известны</li>
+            <li>Текущий канал, если реклама уже идёт</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="ui-top"><span class="ui-kicker">Пример брифа</span><span class="tag">оптика</span></div>
+          <table class="sheet">
+            <tbody>
+              <tr><td>Точки</td><td>${escapeHtml(category)}</td></tr>
+              <tr><td>Бюджет</td><td>${escapeHtml(budget)} в месяц</td></tr>
+              <tr><td>Срок</td><td>${source.brief.horizonWeeks} недель</td></tr>
+              <tr class="total"><td>Решение</td><td>${escapeHtml(channel)}, ${escapeHtml(spend)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="split reverse">
+        <div class="panel">
+          <div class="ui-top"><span class="ui-kicker">План для подрядчика</span><span class="tag">${escapeHtml(range)} звонков</span></div>
+          <ul class="check">
+            <li><span>Неделя 1</span><span>Запустить «${escapeHtml(channel)}» на ${escapeHtml(spend)}.</span></li>
+            <li><span>Недели 2–${weeks}</span><span>Записывать звонки и источник.</span></li>
+            <li><span>Остаток</span><span>${escapeHtml(kept)} на счёте.</span></li>
+          </ul>
+        </div>
+        <div class="copy">
+          <div class="idx">02 · План</div>
+          <h3>Подрядчик видит действие, сумму и диапазон</h3>
+          <p>План повторяет решение экрана: какой канал открыть, на какую сумму и какой диапазон звонков уже посчитан. Когда бюджет ниже порога или срок короче четырёх недель, ответом становится весь бюджет у вас.</p>
+        </div>
       </div>
     </section>
-    <footer class="footer"><strong>PriSMB</strong><p>Считаем звонки. Выручку не обещаем.</p></footer>
+    <section class="section" id="who">
+      <h2>Кому этот ответ нужен</h2>
+      <p class="sub">Собственнику оптики, клиники, автосервиса или фитнеса, который решает судьбу бюджета месяца.</p>
+      <div class="who">
+        <article class="card">
+          <h3>Подходит, если</h3>
+          <ul>
+            <li>Несколько точек и один человек подписывает рекламу</li>
+            <li>Бюджет жалко размазывать по всем площадкам сразу</li>
+            <li>Нужен текст, который можно отдать подрядчику на недели вперёд</li>
+            <li>Хочется видеть, сколько звонков может дать выбранная сумма</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Для расчёта достаточно</h3>
+          <ul>
+            <li>Категории точек, суммы месяца и срока</li>
+            <li>Города и ценовой группы 2ГИС, если знаете их</li>
+            <li>Текущего расхода и звонков, если уже считали</li>
+            <li>Суммы из кабинета Яндекс Бизнеса, если она перед вами</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+    <footer class="footer"><strong>PriSMB</strong><p>Канал, сумма проверки, диапазон звонков и план на недели.</p></footer>
   </div>`;
 }
 

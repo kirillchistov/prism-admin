@@ -25,6 +25,12 @@ describe("landing and demo shell", () => {
     const landing = renderDocument("/");
     assert.equal(landing.includes('href="/demo"'), true);
     assert.equal(landing.includes("звонки"), true);
+    assert.match(landing, /10 000 ₽/);
+    assert.match(landing, /6–34/);
+    assert.equal(landing.includes("Остаётся у вас"), true);
+    assert.equal(landing.includes("не чат"), false);
+    assert.equal(landing.includes("Выручку не обещаем"), false);
+    assert.equal(landing.includes("рекламу не запускаем"), false);
     const dashboard = renderDocument("/dashboard");
     assert.match(dashboard, /10 000 ₽/);
     assert.equal(dashboard.includes("допущение, не замер"), true);

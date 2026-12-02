@@ -80,6 +80,7 @@ function bindDemo(): void {
           const scenarioId = button.dataset.scenario as ScenarioId;
           writeSource({ brief, scenarioId });
           plan.innerHTML = renderPlan(forecast, scenarioId);
+          bindCopy(plan);
         });
       });
     } catch (caught) {
@@ -89,12 +90,27 @@ function bindDemo(): void {
   });
 }
 
+function bindCopy(root: ParentNode): void {
+  root.querySelectorAll<HTMLButtonElement>("[data-copy-plan]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const text = button.closest(".plan")?.querySelector(".plan-sheet")?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Скопировано";
+      } catch {
+        button.textContent = "Выделите текст ниже";
+      }
+    });
+  });
+}
+
 function paint(): void {
   if (!app) {
     return;
   }
   app.innerHTML = renderDocument(location.pathname, readSource());
   bindDemo();
+  bindCopy(document);
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);
     paint();

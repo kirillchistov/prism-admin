@@ -1,5 +1,6 @@
 import { explainForecast, planFor } from "../../forecast/src/index.ts";
 import type { ExplanationItem, LocalForecast, ScenarioId } from "../../forecast/src/index.ts";
+import { planPlainText } from "./plan-text.ts";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
@@ -40,5 +41,6 @@ export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): str
   const weeks = plan.weeks
     .map((week) => `<li>Неделя ${week.week}. ${escapeHtml(week.text)}</li>`)
     .join("");
-  return `<div class="plan"><h2>${escapeHtml(plan.title)}</h2><ol>${weeks}</ol></div>`;
+  const plain = escapeHtml(planPlainText(forecast, scenarioId));
+  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать план</button></div><ol>${weeks}</ol><pre class="plan-sheet">${plain}</pre></div>`;
 }

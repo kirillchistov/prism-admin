@@ -66,22 +66,38 @@ function kpi(title: string, value: string, note: string): string {
   return `<article class="kpi"><p>${escapeHtml(title)}</p><strong>${escapeHtml(value)}</strong><p class="kpi-note">${note}</p></article>`;
 }
 
+function brand(): string {
+  return `<a class="brand" href="/"><span class="mark" aria-hidden="true">P</span><span>PriSMB</span></a>`;
+}
+
 function landing(): string {
+  const preview = viewOf(sampleSource());
+  const calls = preview.scenario.calls?.label ?? "Звонки не считаем.";
   return `<div class="landing">
     <header class="topbar">
-      <a class="brand" href="/">PriSMB</a>
+      ${brand()}
       <a class="btn" href="/demo">Демо</a>
     </header>
     <section class="hero">
-      <p class="pill">Независимый советник для сети точек</p>
-      <h1>Куда отдать следующий бюджет, не обещая выручку</h1>
-      <p class="lede">PriSMB считает звонки, ставит метку у каждой цифры и может сказать «не тратить». Цифру считает не чат.</p>
-      <div class="hero-actions">
-        <a class="btn" href="/demo">Разобрать свой бюджет</a>
-        <a class="btn btn-ghost" href="/dashboard">Смотреть пример</a>
+      <div class="hero-copy">
+        <p class="pill">Независимый советник для сети точек</p>
+        <h1>Куда отдать следующий бюджет, не обещая выручку</h1>
+        <p class="lede">PriSMB считает звонки, ставит метку у каждой цифры и может сказать «не тратить». Цифру считает не чат.</p>
+        <div class="hero-actions">
+          <a class="btn" href="/demo">Разобрать свой бюджет</a>
+          <a class="btn btn-ghost" href="/dashboard">Смотреть пример</a>
+        </div>
       </div>
+      <aside class="preview">
+        <p class="eyebrow">Пример · оптика</p>
+        <h2>${escapeHtml(preview.scenario.title)}</h2>
+        <p class="preview-figure">${escapeHtml(formatRub(preview.scenario.spendRub))}</p>
+        <p>${escapeHtml(calls)}</p>
+        <p class="fine">Не раздаём ${escapeHtml(formatRub(preview.scenario.unspentRub))}</p>
+      </aside>
     </section>
     <section class="section">
+      <p class="eyebrow">Ситуация</p>
       <h2>Знакомо?</h2>
       <div class="cards cards-3">
         <article class="panel"><h3>Деньги уходят, а что они принесли — неясно</h3><p>Показываем диапазон звонков и метку. Выручку с рекламы не рисуем.</p></article>
@@ -90,11 +106,12 @@ function landing(): string {
       </div>
     </section>
     <section class="section section-muted">
+      <p class="eyebrow">Демо</p>
       <h2>Что умеет это демо</h2>
       <div class="cards cards-3">
-        <article><h3>Метки</h3><p>Факт, допущение, бенчмарк или правило. Голой цифры на экране нет.</p></article>
-        <article><h3>Один канал или отказ</h3><p>Если порог выше бюджета или срок короче четырёх недель, рекламу не запускаем.</p></article>
-        <article><h3>План на недели</h3><p>Выбранный сценарий раскладывается на действия. Новой цели план не назначает.</p></article>
+        <article class="panel"><h3>Метки</h3><p>Факт, допущение, бенчмарк или правило. Голой цифры на экране нет.</p></article>
+        <article class="panel"><h3>Один канал или отказ</h3><p>Если порог выше бюджета или срок короче четырёх недель, рекламу не запускаем.</p></article>
+        <article class="panel"><h3>План на недели</h3><p>Выбранный сценарий раскладывается на действия. Новой цели план не назначает.</p></article>
       </div>
     </section>
     <footer class="footer"><strong>PriSMB</strong><p>Считаем звонки. Выручку не обещаем.</p></footer>
@@ -268,7 +285,7 @@ function sidebar(active: PageId): string {
       return `<p class="nav-label">${group}</p>${links}`;
     })
     .join("");
-  return `<aside class="sidebar"><a class="brand" href="/">PriSMB</a>${nav}<p class="fine">Считаем звонки.</p></aside>`;
+  return `<aside class="sidebar">${brand()}${nav}<p class="fine">Считаем звонки.</p></aside>`;
 }
 
 export function renderDocument(pathname: string, source: ScreenSource = sampleSource()): string {

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { renderDocument } from "./pages.ts";
 import { APP_ROUTES } from "./routes.ts";
+import { briefSource, decodeSession, encodeSession } from "./session.ts";
 
 const paths = ["/", ...APP_ROUTES.map((route) => route.path)];
 
@@ -37,6 +38,59 @@ describe("landing and demo shell", () => {
     const content = renderDocument("/content");
     assert.equal(content.includes("не готовит"), true);
     assert.equal(content.includes("Заголовок"), false);
+  });
+
+  it("carries a saved brief onto the dashboard and the chosen plan", () => {
+    const small = briefSource({
+      brief: { category: "clinic", monthlyBudgetRub: 3_000, horizonWeeks: 8 },
+      scenarioId: null,
+    });
+    const dashboard = renderDocument("/dashboard", small);
+    assert.equal(dashboard.includes("Ваш бриф"), true);
+    assert.equal(dashboard.includes("Клиника"), true);
+    assert.equal(dashboard.includes("Пример оптики"), false);
+    assert.match(dashboard, /0 ₽/);
+
+    const quoted = briefSource({
+      brief: {
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        twogis: { city: "moscow", priceGroup: 5 },
+      },
+      scenarioId: "test_one_channel",
+    });
+    const quotedHtml = renderDocument("/dashboard", quoted);
+    assert.match(quotedHtml, /7 637,50 ₽/);
+    assert.equal(quotedHtml.includes("бенчмарк"), true);
+
+    const cabinet = briefSource({
+      brief: {
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        mapsCabinet: { priceRub: 11_400, termDays: 90 },
+      },
+      scenarioId: "maps_cabinet",
+    });
+    const report = renderDocument("/report", cabinet);
+    assert.equal(report.includes("прогноз звонков не строится"), true);
+    assert.equal(report.includes("Запустить только"), false);
+    assert.equal(renderDocument("/demo", cabinet).includes('value="11400"'), true);
+    assert.equal(renderDocument("/analytics", cabinet).includes("Авито"), false);
+  });
+
+  it("drops a stored brief the kernel would reject", () => {
+    assert.equal(decodeSession(null), null);
+    assert.equal(decodeSession("не json"), null);
+    const saved = decodeSession(
+      encodeSession({
+        brief: { category: "autoservice", monthlyBudgetRub: 50_000, horizonWeeks: 6 },
+        scenarioId: "hold",
+      }),
+    );
+    assert.equal(saved?.scenarioId, null);
+    assert.equal(saved?.brief.category, "autoservice");
   });
 
   it("opens every former section", () => {

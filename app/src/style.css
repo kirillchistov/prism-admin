@@ -151,6 +151,15 @@ input, select { border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.4re
 .facts { display: grid; gap: 0.6rem; margin: 0 0 1rem; }
 .facts div { display: flex; justify-content: space-between; gap: 1rem; }
 .warnings { color: #57534e; padding-left: 1.1rem; }
+#forget-brief {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 #error:empty { display: none; }
 #error { color: #991b1b; }
 

@@ -4,8 +4,23 @@ import { briefFromForm, channelChoices } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderDocument } from "./pages.ts";
 import { renderForecast, renderPlan } from "./render.ts";
+import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
+import type { ScreenSource } from "./session.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
+
+function readSource(): ScreenSource {
+  try {
+    const saved = decodeSession(sessionStorage.getItem(SESSION_KEY));
+    return saved ? briefSource(saved) : sampleSource();
+  } catch {
+    return sampleSource();
+  }
+}
+
+function writeSource(saved: Parameters<typeof encodeSession>[0]): void {
+  sessionStorage.setItem(SESSION_KEY, encodeSession(saved));
+}
 
 function readValues(source: HTMLFormElement): BriefFormValues {
   const data = new FormData(source);
@@ -56,11 +71,14 @@ function bindDemo(): void {
     error.textContent = "";
     plan.innerHTML = "";
     try {
-      const forecast = runBrief(briefFromForm(readValues(form)));
+      const brief = briefFromForm(readValues(form));
+      const forecast = runBrief(brief);
+      writeSource({ brief, scenarioId: null });
       result.innerHTML = renderForecast(forecast);
       result.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((button) => {
         button.addEventListener("click", () => {
           const scenarioId = button.dataset.scenario as ScenarioId;
+          writeSource({ brief, scenarioId });
           plan.innerHTML = renderPlan(forecast, scenarioId);
         });
       });
@@ -75,8 +93,12 @@ function paint(): void {
   if (!app) {
     return;
   }
-  app.innerHTML = renderDocument(location.pathname);
+  app.innerHTML = renderDocument(location.pathname, readSource());
   bindDemo();
+  document.querySelector("#forget-brief")?.addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    paint();
+  });
 }
 
 paint();

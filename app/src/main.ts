@@ -1,23 +1,50 @@
 import { runBrief } from "../../forecast/src/index.ts";
-import type { LocalBrief, LocalCategory, ScenarioId, TwogisPriceGroup } from "../../forecast/src/index.ts";
+import type { LocalCategory, ScenarioId } from "../../forecast/src/index.ts";
+import { briefFromForm, channelChoices } from "./form.ts";
+import type { BriefFormValues } from "./form.ts";
 import { renderForecast, renderPlan } from "./render.ts";
 
 const form = document.querySelector<HTMLFormElement>("#brief");
 const result = document.querySelector<HTMLElement>("#result");
 const plan = document.querySelector<HTMLElement>("#plan");
 const error = document.querySelector<HTMLElement>("#error");
+const category = form?.querySelector<HTMLSelectElement>("[name=category]");
+const currentChannel = form?.querySelector<HTMLSelectElement>("[name=currentChannel]");
 
-function readBrief(form: HTMLFormElement): LocalBrief {
-  const data = new FormData(form);
-  const category = String(data.get("category")) as LocalCategory;
-  const monthlyBudgetRub = Number(data.get("monthlyBudgetRub"));
-  const horizonWeeks = Number(data.get("horizonWeeks"));
-  const priceGroup = String(data.get("priceGroup"));
-  const brief: LocalBrief = { category, monthlyBudgetRub, horizonWeeks };
-  if (priceGroup !== "") {
-    brief.twogis = { city: "moscow", priceGroup: Number(priceGroup) as TwogisPriceGroup };
+function fillChannels(nextCategory: LocalCategory): void {
+  if (!currentChannel) {
+    return;
   }
-  return brief;
+  const previous = currentChannel.value;
+  const choices = channelChoices(nextCategory);
+  currentChannel.replaceChildren(new Option("Нет", ""));
+  for (const choice of choices) {
+    currentChannel.add(new Option(choice.name, choice.key));
+  }
+  currentChannel.value = choices.some((choice) => choice.key === previous) ? previous : "";
+}
+
+function readValues(source: HTMLFormElement): BriefFormValues {
+  const data = new FormData(source);
+  const read = (name: keyof BriefFormValues) => String(data.get(name) ?? "");
+  return {
+    category: read("category"),
+    monthlyBudgetRub: read("monthlyBudgetRub"),
+    horizonWeeks: read("horizonWeeks"),
+    priceGroup: read("priceGroup"),
+    currentChannel: read("currentChannel"),
+    currentSpendRub: read("currentSpendRub"),
+    currentCalls: read("currentCalls"),
+    cabinetPriceRub: read("cabinetPriceRub"),
+    cabinetTermDays: read("cabinetTermDays"),
+  };
+}
+
+if (category) {
+  fillChannels(category.value as LocalCategory);
+  category.addEventListener("change", () => {
+    fillChannels(category.value as LocalCategory);
+  });
 }
 
 form?.addEventListener("submit", (event) => {
@@ -28,7 +55,7 @@ form?.addEventListener("submit", (event) => {
   error.textContent = "";
   plan.innerHTML = "";
   try {
-    const forecast = runBrief(readBrief(form));
+    const forecast = runBrief(briefFromForm(readValues(form)));
     result.innerHTML = renderForecast(forecast);
     result.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((button) => {
       button.addEventListener("click", () => {

@@ -133,6 +133,10 @@ describe("landing and demo shell", () => {
     assert.match(renderDocument("/analytics"), /2ГИС[\s\S]{0,120}проверка/);
     assert.match(renderDocument("/leads"), /6–34/);
     assert.equal(renderDocument("/sales").includes("Потолок потерь"), true);
+    assert.equal(renderDocument("/sales").includes("сколько поставлено на кон"), true);
+    assert.equal(renderDocument("/leads").includes("считает лидами"), true);
+    assert.equal(renderDocument("/report").includes("Недели, которые можно отдать подрядчику."), true);
+    assert.equal(renderDocument("/analytics").includes("Пороги читаемого теста"), true);
     assert.equal(renderDocument("/profile").includes("Проверить один канал"), true);
   });
 

@@ -64,10 +64,6 @@ function banner(source: ScreenSource): string {
   return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. Кабинета и замеров нет. ${EXAMPLE}${reset}</p>`;
 }
 
-function kpi(title: string, value: string, note: string): string {
-  return `<article class="kpi"><p>${escapeHtml(title)}</p><strong>${escapeHtml(value)}</strong><p class="kpi-note">${note}</p></article>`;
-}
-
 function brand(): string {
   return `<a class="brand" href="/"><span class="mark" aria-hidden="true">P</span><span>PriSMB</span></a>`;
 }
@@ -326,6 +322,12 @@ function hintBody(id: string, html: string): string {
   return `<p id="${id}" class="hint-body" hidden>${html}</p>`;
 }
 
+function screenHead(title: string, subtitleHtml: string, hintId?: string, hintHtml?: string): string {
+  const hint = hintId && hintHtml ? hintButton(hintId) : "";
+  const body = hintId && hintHtml ? hintBody(hintId, hintHtml) : "";
+  return `<header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">${subtitleHtml}</p></div>${hint}</div>${body}</header>`;
+}
+
 function dashCard(id: string, title: string, value: string, subtitle: string, detail: string): string {
   return `<article class="kpi"><div class="kpi-top"><p class="kpi-title">${escapeHtml(title)}</p>${hintButton(id)}</div><strong>${escapeHtml(value)}</strong><p class="subhead">${escapeHtml(subtitle)}</p>${hintBody(id, detail)}</article>`;
 }
@@ -357,7 +359,7 @@ function dashboard(view: ScreenView): string {
   const callDetail = calls
     ? `${tag(calls.label, calls.tag.kind)} ${escapeHtml(calls.text)}`
     : `${tag("правило, не замер", "rule")} Звонки по этому сценарию не считаются.`;
-  return `<div class="dashboard">${banner(view.source)}
+  return `<div class="screen">${banner(view.source)}
     <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет месяца, сумма и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
       ${dashCard("hint-budget", "Бюджет", formatRub(view.source.brief.monthlyBudgetRub), view.source.origin === "brief" ? "как вы назвали в брифе" : "как в примере", `${budgetMark} Месячный потолок. В проверку уходит только сумма сценария.`)}
@@ -374,21 +376,24 @@ function dashboard(view: ScreenView): string {
 
 function sales(view: ScreenView): string {
   const spend = spendItem(view);
-  const note = tag(spend.label, spend.tag.kind);
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Продажи</h1><p>В сценарии «${escapeHtml(view.scenario.title)}» на кон поставлено ${escapeHtml(formatRub(view.scenario.lossCeilingRub))}. Это потолок потерь. Выручки демо не считает.</p></header>
+  const detail = `${tag(spend.label, spend.tag.kind)} Потолок потерь сценария «${escapeHtml(view.scenario.title)}» — ${escapeHtml(formatRub(view.scenario.lossCeilingRub))}. Выручки на этом экране нет.`;
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Продажи", `Сценарий «${escapeHtml(view.scenario.title)}»: сколько поставлено на кон.`, "hint-sales", detail)}
     <section class="kpis">
-      ${kpi("Потолок потерь", formatRub(view.scenario.lossCeilingRub), note)}
-      ${kpi("Остаётся", formatRub(view.scenario.unspentRub), note)}
-    </section>`;
+      ${dashCard("hint-loss", "Потолок потерь", formatRub(view.scenario.lossCeilingRub), "сумма, которую сценарий может потерять", detail)}
+      ${dashCard("hint-remain", "Остаётся", formatRub(view.scenario.unspentRub), "остаток месяца после суммы сценария", detail)}
+    </section></div>`;
 }
 
 function leads(view: ScreenView): string {
   const calls = view.scenario.calls;
   const text = calls ? calls.label : "Звонки по этому сценарию не считаются.";
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Лиды</h1><p>Лид сценария «${escapeHtml(view.scenario.title)}» — звонок. Диапазон ${escapeHtml(callFigure(view))}.</p></header>
-    <article class="panel"><p>${escapeHtml(text)} ${callTag(view)}</p></article>`;
+  const body = `${callTag(view)} ${escapeHtml(text)}`;
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Лиды", `Лид сценария «${escapeHtml(view.scenario.title)}» — звонок.`, "hint-leads", body)}
+    <section class="kpis">
+      ${dashCard("hint-lead-calls", "Звонки", callFigure(view), calls ? "диапазон, который сценарий считает лидами" : "у сценария нет диапазона звонков", body)}
+    </section></div>`;
 }
 
 function traffic(view: ScreenView): string {
@@ -401,23 +406,23 @@ function traffic(view: ScreenView): string {
       return `<tr${mark}><td>${escapeHtml(channel.name)}</td><td>${escapeHtml(formatRub(channel.minimumReadableSpendRub))}</td><td>${escapeHtml(role)}</td></tr>`;
     })
     .join("");
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Трафик</h1><p>Пороги читаемого теста для категории «${escapeHtml(label)}». Сценарий «${escapeHtml(view.scenario.title)}» отмечает канал, который открывает.</p></header>
-    <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="fine">Порог без строки прайса — допущение о читаемом тесте. У Яндекс Карт автотест закрыт: срок подписки длиннее горизонта демо.</p>`;
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Трафик", `Пороги читаемого теста для категории «${escapeHtml(label)}».`, "hint-traffic", "Порог без строки прайса — допущение о читаемом тесте. У Яндекс Карт автотест закрыт: срок подписки длиннее горизонта демо.")}
+    <section class="block"><div class="block-head"><div><h2>Каналы</h2><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}» отмечает площадку, которую открывает.</p></div></div>
+    <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section></div>`;
 }
 
 function report(view: ScreenView): string {
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Недельный отчёт</h1><p>Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}». ${escapeHtml(view.scenario.summary)}</p></header>
-    <section class="panel">${renderPlan(view.forecast, view.scenario.id)}</section>`;
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Недельный отчёт", `Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
+    <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
 }
 
 function advisor(view: ScreenView): string {
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Разбор</h1><p>Все сценарии этого брифа, у каждой цифры своя метка. «Показать на экранах» оставляет сценарий на дашборде, в отчёте и в остальных разделах. Сейчас <strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>.</p></header>
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Разбор", `Сценарии брифа с меткой у каждой цифры. Сейчас <strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>.`, "hint-advisor", "«Показать на экранах» оставляет выбранный сценарий на дашборде, в отчёте и в остальных разделах.")}
     <section class="stack">${renderForecast(view.forecast, view.scenario.id)}</section>
-    <section id="plan" class="panel">${renderPlan(view.forecast, view.scenario.id)}</section>`;
+    <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели выбранного сценария.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
 }
 
 function competitors(view: ScreenView): string {
@@ -429,23 +434,24 @@ function competitors(view: ScreenView): string {
       return `<li>${escapeHtml(channel.name)}${escapeHtml(mark)}</li>`;
     })
     .join("");
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Конкуренты</h1><p>Каналы категории «${escapeHtml(label)}», среди которых сценарий «${escapeHtml(view.scenario.title)}» выбирает проверку. Чужих ставок на экране нет.</p></header>
-    <section class="panel"><ul>${names}</ul></section>`;
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Конкуренты", `Каналы категории «${escapeHtml(label)}».`, "hint-rivals", `Сценарий «${escapeHtml(view.scenario.title)}» отмечает свою проверку. Чужих ставок и видимости на экране нет.`)}
+    <section class="block"><div class="block-head"><div><h2>Площадки</h2><p class="subhead">Отметка «проверка» — канал, который сценарий открывает.</p></div></div><ul>${names}</ul></section></div>`;
 }
 
 function content(view: ScreenView): string {
-  return `<header class="page-head"><h1>Контент</h1><p>Тексты объявлений этот экран не готовит. Сценарий «${escapeHtml(view.scenario.title)}» фиксирует звонки и их источник.</p></header>
-    <section class="panel"><p>${escapeHtml(MEDICAL_AD_WARNING)}</p><p>Для остальных категорий тоже нет генератора текстов. В недельном плане записано, что считать: звонки и источник.</p></section>`;
+  return `<div class="screen">
+    ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» фиксирует звонки и их источник.`, "hint-content", "Для остальных категорий тоже нет генератора текстов. В недельном плане записано, что считать: звонки и источник.")}
+    <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений этот экран не готовит.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section></div>`;
 }
 
 function profile(view: ScreenView): string {
   const brief = view.source.brief;
   const place = brief.twogis ? `Москва, группа ${brief.twogis.priceGroup}` : "Город и группа не заданы";
   const calls = view.scenario.calls?.label ?? "по сценарию не считаются";
-  return `${banner(view.source)}
-    <header class="page-head"><h1>Профиль</h1><p>Бриф, из которого собраны экраны, и сценарий «${escapeHtml(view.scenario.title)}».</p></header>
-    <section class="panel">
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Профиль", "Бриф, из которого собраны экраны.", "hint-profile", `Сценарий «${escapeHtml(view.scenario.title)}». ${escapeHtml(calls)}`)}
+    <section class="block">
       <dl class="facts">
         <div><dt>Точки</dt><dd>${escapeHtml(CATEGORY_LABELS[brief.category])}</dd></div>
         <div><dt>Бюджет</dt><dd>${escapeHtml(formatRub(brief.monthlyBudgetRub))}</dd></div>
@@ -456,7 +462,7 @@ function profile(view: ScreenView): string {
         <div><dt>Звонки</dt><dd>${escapeHtml(calls)}</dd></div>
       </dl>
       <a class="btn" href="/demo">Открыть бриф</a>
-    </section>`;
+    </section></div>`;
 }
 
 function pageBody(page: PageId, source: ScreenSource): string {
@@ -465,7 +471,7 @@ function pageBody(page: PageId, source: ScreenSource): string {
     case "landing":
       return landing();
     case "demo":
-      return `<header class="page-head"><h1>Бриф</h1><p>Шесть ответов становятся сценариями. Метка остаётся рядом с цифрой, план берётся из выбранного сценария.</p></header>${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan"></section>`;
+      return `<div class="screen">${screenHead("Бриф", "Шесть ответов становятся сценариями.", "hint-brief", "Метка остаётся рядом с цифрой. План берётся из выбранного сценария.")}${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan"></section></div>`;
     case "dashboard":
       return dashboard(view as ScreenView);
     case "sales":

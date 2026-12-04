@@ -83,6 +83,8 @@ describe("landing and demo shell", () => {
     assert.equal(report.includes("прогноз звонков не строится"), true);
     assert.equal(report.includes("Запустить только"), false);
     assert.equal(report.includes("Весь срок кабинета"), true);
+    assert.equal(report.includes('name="weekSpendRub"'), false);
+    assert.equal(report.includes('name="weekCalls"'), true);
     assert.equal(renderDocument("/demo", cabinet).includes('value="11400"'), true);
     assert.equal(renderDocument("/analytics", cabinet).includes("Авито"), false);
   });
@@ -143,6 +145,36 @@ describe("landing and demo shell", () => {
     assert.equal(report.includes("правило, не замер"), true);
     assert.equal(renderDocument("/analytics").includes("Пороги читаемого теста"), true);
     assert.equal(renderDocument("/profile").includes("Проверить один канал"), true);
+    assert.equal(renderDocument("/profile").includes("не записана"), true);
+  });
+
+  it("shows a recorded week as a fact and leaves the sample test in place", () => {
+    const source = briefSource({
+      brief: {
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCount: { channel: "twogis", spendRub: 2_000, calls: 3 },
+      },
+      scenarioId: "test_one_channel",
+      origin: "sample",
+    });
+    const dashboard = renderDocument("/dashboard", source);
+    assert.equal(dashboard.includes("«2ГИС»: 2 000 ₽ и 3 звонков за неделю."), true);
+    assert.equal(dashboard.includes(">факт<"), true);
+    assert.match(dashboard, /10 000 ₽/);
+    assert.match(dashboard, /6–34/);
+    assert.equal(dashboard.includes("замеров нет"), false);
+    assert.equal(dashboard.includes('id="forget-brief"'), true);
+    const report = renderDocument("/report", source);
+    assert.equal(report.includes('name="weekSpendRub"'), true);
+    assert.equal(report.includes('name="weekCalls"'), true);
+    assert.equal(report.includes('name="weekSource"'), false);
+    assert.equal(report.includes('value="2000"'), true);
+    assert.equal(report.includes('value="3"'), true);
+    assert.equal(renderDocument("/profile", source).includes("2 000 ₽ и 3 звонков"), true);
+    assert.equal(renderDocument("/demo", source).includes("2 000 ₽ и 3 звонков"), true);
+    assert.equal(renderDocument("/demo", source).includes("Шесть ответов"), true);
   });
 
   it("opens every former section", () => {

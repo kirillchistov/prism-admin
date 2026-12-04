@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { planFor, runBrief } from "../../forecast/src/index.ts";
-import { briefFromForm, channelChoices } from "./form.ts";
+import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderForecast, renderPlan } from "./render.ts";
 
@@ -75,6 +75,20 @@ describe("brief form", () => {
     assert.throws(() => briefFromForm(values({ currentSpendRub: "25000" })), /канал и сумма/);
     assert.throws(() => briefFromForm(values({ cabinetPriceRub: "11400" })), /90, 180 или 360/);
     assert.throws(() => briefFromForm(values({ cabinetTermDays: "90" })), /90, 180 или 360/);
+  });
+
+  it("keeps an empty week blank and keeps a typed zero", () => {
+    assert.equal(weekCountFromFields({ channel: "twogis", spend: "", calls: "" }), undefined);
+    assert.deepEqual(weekCountFromFields({ channel: "twogis", spend: "0", calls: "0" }), {
+      channel: "twogis",
+      spendRub: 0,
+      calls: 0,
+    });
+    assert.deepEqual(weekCountFromFields({ channel: "twogis", spend: "2000", calls: "" }), {
+      channel: "twogis",
+      spendRub: 2000,
+    });
+    assert.throws(() => weekCountFromFields({ channel: "twogis", spend: "10.5", calls: "" }), /целое число/);
   });
 
   it("offers Avito only for autoservice", () => {

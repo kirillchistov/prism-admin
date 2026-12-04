@@ -1,5 +1,5 @@
 import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, measureFor, MEDICAL_AD_WARNING, planFor, runBrief } from "../../forecast/src/index.ts";
-import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
+import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario, WeekCount } from "../../forecast/src/index.ts";
 import { renderForecast, renderPlan } from "./render.ts";
 import { APP_ROUTES, pageFromPath } from "./routes.ts";
 import type { PageId } from "./routes.ts";
@@ -60,8 +60,9 @@ function banner(source: ScreenSource): string {
   if (source.origin === "brief") {
     return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${forget}</p>`;
   }
-  const reset = source.scenarioId !== "test_one_channel" ? ` ${forget}` : "";
-  return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. Кабинета и замеров нет. ${EXAMPLE}${reset}</p>`;
+  const reset = source.scenarioId !== "test_one_channel" || source.brief.weekCount ? ` ${forget}` : "";
+  const note = source.brief.weekCount ? "Запись за неделю лежит в брифе." : "Кабинета и замеров нет.";
+  return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${note} ${EXAMPLE}${reset}</p>`;
 }
 
 function brand(): string {
@@ -360,6 +361,7 @@ function dashboard(view: ScreenView): string {
     ? `${tag(calls.label, calls.tag.kind)} ${escapeHtml(calls.text)}`
     : `${tag("правило, не замер", "rule")} Звонки по этому сценарию не считаются.`;
   return `<div class="screen">${banner(view.source)}
+    ${weekFactNote(view.forecast)}
     <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет месяца, сумма и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
       ${dashCard("hint-budget", "Бюджет", formatRub(view.source.brief.monthlyBudgetRub), view.source.origin === "brief" ? "как вы назвали в брифе" : "как в примере", `${budgetMark} Месячный потолок. В проверку уходит только сумма сценария.`)}
@@ -418,11 +420,54 @@ function measureRows(view: ScreenView): string {
     .join("");
 }
 
+function weekFactNote(forecast: LocalForecast): string {
+  const fact = forecast.weekFact;
+  if (!fact) {
+    return "";
+  }
+  return `<p class="week-fact">${tag("факт", "fact")} ${escapeHtml(fact.text)}</p>`;
+}
+
+function countedWeek(view: ScreenView): WeekCount | undefined {
+  const saved = view.source.brief.weekCount;
+  if (!saved) {
+    return undefined;
+  }
+  const asksSpend = view.scenario.id === "test_one_channel" || view.scenario.id === "hold";
+  if (!asksSpend) {
+    return saved.channel === undefined && saved.spendRub === undefined ? saved : undefined;
+  }
+  const lines = view.scenario.lines;
+  if (lines.length === 1) {
+    return saved.channel === lines[0]?.channel ? saved : undefined;
+  }
+  return saved.channel && lines.some((line) => line.channel === saved.channel) ? saved : undefined;
+}
+
+function weekForm(view: ScreenView): string {
+  const saved = countedWeek(view);
+  const asksSpend = view.scenario.id === "test_one_channel" || view.scenario.id === "hold";
+  const lines = view.scenario.lines;
+  const channel =
+    asksSpend && lines.length === 1
+      ? `<input type="hidden" name="weekChannel" value="${escapeHtml(lines[0]?.channel ?? "")}" />`
+      : asksSpend
+        ? `<label>Площадка<select name="weekChannel">${lines
+            .map((line) => `<option value="${escapeHtml(line.channel)}"${saved?.channel === line.channel ? " selected" : ""}>${escapeHtml(line.name)}</option>`)
+            .join("")}</select></label>`
+        : "";
+  const spend = asksSpend
+    ? `<label>Расход за неделю, ₽<input name="weekSpendRub" type="number" min="0" step="1" value="${saved?.spendRub ?? ""}" /></label>`
+    : "";
+  const bound = saved ? `<input type="hidden" name="weekBound" value="1" />` : "";
+  return `<form id="week-count" class="week-form">${channel}${bound}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" value="${saved?.calls ?? ""}" /></label><button class="btn" type="submit">Записать в бриф</button><p id="week-error" role="alert"></p></form>`;
+}
+
 function report(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Недельный отчёт", `Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
     <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
-    <section class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table></section></div>`;
+    <section class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table>${weekFactNote(view.forecast)}${weekForm(view)}</section></div>`;
 }
 
 function advisor(view: ScreenView): string {
@@ -467,6 +512,7 @@ function profile(view: ScreenView): string {
         <div><dt>Сценарий</dt><dd>${escapeHtml(view.scenario.title)}</dd></div>
         <div><dt>Сумма сценария</dt><dd>${escapeHtml(formatRub(view.scenario.spendRub))}</dd></div>
         <div><dt>Звонки</dt><dd>${escapeHtml(calls)}</dd></div>
+        <div><dt>Запись за неделю</dt><dd>${view.forecast.weekFact ? escapeHtml(view.forecast.weekFact.text) : "не записана"}</dd></div>
       </dl>
       <a class="btn" href="/demo">Открыть бриф</a>
     </section></div>`;
@@ -478,7 +524,7 @@ function pageBody(page: PageId, source: ScreenSource): string {
     case "landing":
       return landing();
     case "demo":
-      return `<div class="screen">${screenHead("Бриф", "Шесть ответов становятся сценариями.", "hint-brief", "Метка остаётся рядом с цифрой. План берётся из выбранного сценария.")}${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan"></section></div>`;
+      return `<div class="screen">${screenHead("Бриф", "Шесть ответов становятся сценариями.", "hint-brief", "Метка остаётся рядом с цифрой. План берётся из выбранного сценария.")}${weekFactNote((view as ScreenView).forecast)}${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan"></section></div>`;
     case "dashboard":
       return dashboard(view as ScreenView);
     case "sales":

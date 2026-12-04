@@ -47,6 +47,20 @@ export interface CurrentChannelFact {
   callsPerMonth?: number;
 }
 
+/** One counted week from the sheet. It does not replace the monthly spend or the call range. */
+export interface WeekCount {
+  channel?: ChannelKey;
+  /** Whole rubles for that week. Omit when the owner left the field empty. Zero is a fact. */
+  spendRub?: number;
+  /** Whole calls for that week. Omit when the owner left the field empty. Zero is a fact. */
+  calls?: number;
+}
+
+export interface WeekFact {
+  text: string;
+  evidence: { kind: "fact"; source: "brief" };
+}
+
 export const MAPS_TERM_DAYS = [90, 180, 360] as const;
 export type MapsTermDays = (typeof MAPS_TERM_DAYS)[number];
 
@@ -64,6 +78,8 @@ export interface LocalBrief {
   mapsCabinet?: MapsCabinetQuote;
   /** When set, the 2GIS test spend is the cited Moscow «Лайт Медиа» row instead of the assumption. */
   twogis?: TwogisPlace;
+  /** Counted week. Not one of the six brief questions and not a monthly rate. */
+  weekCount?: WeekCount;
 }
 
 export interface CallRange {
@@ -101,4 +117,5 @@ export interface LocalForecast {
   horizonWeeks: number;
   outcome: "calls";
   scenarios: LocalScenario[];
+  weekFact: WeekFact | null;
 }

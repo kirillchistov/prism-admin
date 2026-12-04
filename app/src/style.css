@@ -354,6 +354,23 @@ form.panel #error { grid-column: 1 / -1; }
 
 form.panel .btn { justify-self: start; }
 
+form.week-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem 1rem;
+  margin-top: 0.9rem;
+}
+
+form.week-form .btn,
+form.week-form #week-error { grid-column: 1 / -1; }
+
+form.week-form .btn { justify-self: start; }
+
+.week-fact { margin: 0; }
+
+#week-error:empty { display: none; }
+#week-error { color: #b42318; font-weight: 700; }
+
 fieldset {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
@@ -440,6 +457,7 @@ input:focus, select:focus { outline: 3px solid rgba(21, 94, 239, 0.18); border-c
 @media (max-width: 560px) {
   .kpis { grid-template-columns: 1fr; }
   .plan-head { align-items: flex-start; flex-direction: column; }
+  form.week-form { grid-template-columns: 1fr; }
 }
 
 .landing {

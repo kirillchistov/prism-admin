@@ -1,6 +1,6 @@
 import { runBrief } from "../../forecast/src/index.ts";
 import type { LocalCategory, ScenarioId } from "../../forecast/src/index.ts";
-import { briefFromForm, channelChoices } from "./form.ts";
+import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderDocument } from "./pages.ts";
 import { renderForecast, renderPlan } from "./render.ts";
@@ -72,6 +72,10 @@ function bindDemo(): void {
     plan.innerHTML = "";
     try {
       const brief = briefFromForm(readValues(form));
+      const recorded = readSource().brief.weekCount;
+      if (recorded) {
+        brief.weekCount = recorded;
+      }
       const forecast = runBrief(brief);
       writeSource({ brief, scenarioId: null, origin: "brief" });
       result.innerHTML = renderForecast(forecast);
@@ -132,6 +136,44 @@ function bindCopy(root: ParentNode): void {
   });
 }
 
+function bindWeek(): void {
+  const form = document.querySelector<HTMLFormElement>("#week-count");
+  if (!form) {
+    return;
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#week-error");
+    if (error) {
+      error.textContent = "";
+    }
+    try {
+      const data = new FormData(form);
+      const weekCount = weekCountFromFields({
+        channel: String(data.get("weekChannel") ?? ""),
+        spend: String(data.get("weekSpendRub") ?? ""),
+        calls: String(data.get("weekCalls") ?? ""),
+      });
+      const source = readSource();
+      const brief = { ...source.brief };
+      if (weekCount) {
+        brief.weekCount = weekCount;
+      } else if (String(data.get("weekBound") ?? "") === "1") {
+        delete brief.weekCount;
+      } else {
+        throw new Error("Назовите расход или число звонков. Пустое поле числом не заполняется.");
+      }
+      runBrief(brief);
+      writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
+      paint();
+    } catch (caught) {
+      if (error) {
+        error.textContent = caught instanceof Error ? caught.message : "Не получилось записать";
+      }
+    }
+  });
+}
+
 function bindHints(root: ParentNode): void {
   const buttons = [...root.querySelectorAll<HTMLButtonElement>(".hint")];
   for (const button of buttons) {
@@ -164,6 +206,7 @@ function paint(): void {
   bindDemo();
   bindChoices(document);
   bindCopy(document);
+  bindWeek();
   bindHints(document);
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);

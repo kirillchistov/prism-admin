@@ -20,6 +20,7 @@ import type {
 } from "./types.ts";
 import { CHANNEL_KEYS, LOCAL_CATEGORIES, MAPS_TERM_DAYS } from "./types.ts";
 import { formatRub, lightMediaMoscowRub, TWOGIS_CITIES, TWOGIS_PRICE_GROUPS, TWOGIS_ROW_EVIDENCE, twogisRowNote } from "./twogis.ts";
+import { assertWeekCount, weekFactFrom, weekWarning } from "./week.ts";
 
 function evidenceTag(evidence: Evidence): string {
   switch (evidence.kind) {
@@ -91,6 +92,7 @@ function assertBrief(brief: LocalBrief): void {
   if (!Number.isInteger(brief.horizonWeeks) || brief.horizonWeeks < 1) {
     throw new Error("horizonWeeks должен быть целым числом ≥ 1");
   }
+  assertWeekCount(brief);
 
   for (const fact of brief.currentChannels ?? []) {
     if (!CHANNEL_KEYS.includes(fact.channel)) {
@@ -158,6 +160,10 @@ function sharedWarnings(brief: LocalBrief, eligibilityWeeks: number): string[] {
     if (!allowed.has(fact.channel)) {
       warnings.push(`Канал «${channelByKey(fact.channel).name}» для этой категории не считается.`);
     }
+  }
+  const recorded = weekWarning(brief);
+  if (recorded) {
+    warnings.push(recorded);
   }
   return warnings;
 }
@@ -381,6 +387,7 @@ export function buildLocalForecast(brief: LocalBrief): LocalForecast {
     horizonWeeks: brief.horizonWeeks,
     outcome: "calls",
     scenarios,
+    weekFact: weekFactFrom(brief),
   };
 }
 

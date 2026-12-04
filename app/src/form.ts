@@ -6,6 +6,7 @@ import type {
   LocalCategory,
   MapsTermDays,
   TwogisPriceGroup,
+  WeekCount,
 } from "../../forecast/src/index.ts";
 
 export interface BriefFormValues {
@@ -69,4 +70,31 @@ export function briefFromForm(values: BriefFormValues): LocalBrief {
   }
 
   return brief;
+}
+
+/** Blank spend and blank calls stay blank. A typed zero is a fact. The call source is not a field. */
+export function weekCountFromFields(fields: { channel: string; spend: string; calls: string }): WeekCount | undefined {
+  const channel = fields.channel.trim();
+  const spend = fields.spend.trim();
+  const calls = fields.calls.trim();
+  if (spend === "" && calls === "") {
+    return undefined;
+  }
+  if (spend !== "" && !/^\d+$/.test(spend)) {
+    throw new Error("Расход за неделю — целое число рублей.");
+  }
+  if (calls !== "" && !/^\d+$/.test(calls)) {
+    throw new Error("Звонки за неделю — целое число.");
+  }
+  const count: WeekCount = {};
+  if (channel !== "") {
+    count.channel = channel as ChannelKey;
+  }
+  if (spend !== "") {
+    count.spendRub = Number(spend);
+  }
+  if (calls !== "") {
+    count.calls = Number(calls);
+  }
+  return count;
 }

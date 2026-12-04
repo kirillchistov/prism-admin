@@ -73,20 +73,48 @@ function bindDemo(): void {
     try {
       const brief = briefFromForm(readValues(form));
       const forecast = runBrief(brief);
-      writeSource({ brief, scenarioId: null });
+      writeSource({ brief, scenarioId: null, origin: "brief" });
       result.innerHTML = renderForecast(forecast);
-      result.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((button) => {
-        button.addEventListener("click", () => {
-          const scenarioId = button.dataset.scenario as ScenarioId;
-          writeSource({ brief, scenarioId });
-          plan.innerHTML = renderPlan(forecast, scenarioId);
-          bindCopy(plan);
-        });
-      });
+      bindChoices(result);
     } catch (caught) {
       result.innerHTML = "";
       error.textContent = caught instanceof Error ? caught.message : "Не получилось посчитать";
     }
+  });
+}
+
+function bindChoices(root: ParentNode): void {
+  root.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const scenarioId = button.dataset.scenario as ScenarioId;
+      const source = readSource();
+      const forecast = runBrief(source.brief);
+      if (!forecast.scenarios.some((item) => item.id === scenarioId)) {
+        return;
+      }
+      writeSource({ brief: source.brief, scenarioId, origin: source.origin });
+      const plan = document.querySelector<HTMLElement>("#plan");
+      if (plan) {
+        plan.innerHTML = renderPlan(forecast, scenarioId);
+        bindCopy(plan);
+      }
+      const current = document.querySelector("#current-scenario");
+      const chosen = forecast.scenarios.find((item) => item.id === scenarioId);
+      if (current && chosen) {
+        current.textContent = chosen.title;
+      }
+      document.querySelectorAll<HTMLButtonElement>("[data-scenario]").forEach((other) => {
+        const active = other === button;
+        other.textContent = active ? "Сейчас на экранах" : "Показать на экранах";
+        other.classList.toggle("btn-ghost", !active);
+        if (active) {
+          other.setAttribute("aria-current", "true");
+        } else {
+          other.removeAttribute("aria-current");
+        }
+        other.closest("article")?.classList.toggle("is-chosen", active);
+      });
+    });
   });
 }
 
@@ -110,6 +138,7 @@ function paint(): void {
   }
   app.innerHTML = renderDocument(location.pathname, readSource());
   bindDemo();
+  bindChoices(document);
   bindCopy(document);
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);

@@ -97,6 +97,28 @@ describe("landing and demo shell", () => {
     );
     assert.equal(saved?.scenarioId, null);
     assert.equal(saved?.brief.category, "autoservice");
+    assert.equal(saved?.origin, "brief");
+  });
+
+  it("keeps a sample scenario choice on the example banner", () => {
+    const saved = decodeSession(
+      encodeSession({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "do_not_spend",
+        origin: "sample",
+      }),
+    );
+    assert.equal(saved?.origin, "sample");
+    assert.equal(saved?.scenarioId, "do_not_spend");
+    const dashboard = renderDocument("/dashboard", briefSource(saved!));
+    assert.equal(dashboard.includes("Пример:"), true);
+    assert.equal(dashboard.includes("Ваш бриф"), false);
+    assert.equal(dashboard.includes("Не тратить"), true);
+    assert.equal(dashboard.includes('id="forget-brief"'), true);
+    const advisor = renderDocument("/advisor");
+    assert.equal(advisor.includes("Сейчас на экранах"), true);
+    assert.equal(advisor.includes("Показать на экранах"), true);
+    assert.equal(advisor.includes('id="plan"'), true);
   });
 
   it("shows the chosen scenario on the dashboard, leads, traffic and sales", () => {

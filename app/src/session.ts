@@ -9,6 +9,8 @@ const SCENARIO_IDS: readonly ScenarioId[] = ["do_not_spend", "hold", "test_one_c
 export interface SavedBrief {
   brief: LocalBrief;
   scenarioId: ScenarioId | null;
+  /** Absent means a brief the owner submitted. Sample keeps the example banner. */
+  origin?: "sample" | "brief";
 }
 
 export interface ScreenSource {
@@ -22,7 +24,7 @@ export function sampleSource(): ScreenSource {
 }
 
 export function briefSource(saved: SavedBrief): ScreenSource {
-  return { brief: saved.brief, scenarioId: saved.scenarioId, origin: "brief" };
+  return { brief: saved.brief, scenarioId: saved.scenarioId, origin: saved.origin === "sample" ? "sample" : "brief" };
 }
 
 export function encodeSession(saved: SavedBrief): string {
@@ -43,7 +45,7 @@ export function decodeSession(raw: string | null): SavedBrief | null {
       parsed.scenarioId && SCENARIO_IDS.includes(parsed.scenarioId) && forecast.scenarios.some((item) => item.id === parsed.scenarioId)
         ? parsed.scenarioId
         : null;
-    return { brief: parsed.brief, scenarioId };
+    return { brief: parsed.brief, scenarioId, origin: parsed.origin === "sample" ? "sample" : "brief" };
   } catch {
     return null;
   }

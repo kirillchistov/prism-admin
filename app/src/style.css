@@ -256,6 +256,8 @@ p { margin: 0; }
 .content > * + * { margin-top: 0.8rem; }
 
 .card h2, .plan h2 { font-size: 1.15rem; }
+.card.is-chosen { border-color: #b2ccff; box-shadow: 0 0 0 3px rgba(21, 94, 239, 0.12); }
+.card .btn { margin-top: 0.85rem; }
 
 .tag {
   display: inline-block;

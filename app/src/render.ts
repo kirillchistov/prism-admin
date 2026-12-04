@@ -23,14 +23,16 @@ function itemHtml(item: ExplanationItem): string {
   return `<p>${escapeHtml(item.subject)}. ${escapeHtml(item.text)} <span class="tag" data-kind="${escapeHtml(item.tag.kind)}">${escapeHtml(item.label)}</span></p>`;
 }
 
-export function renderForecast(forecast: LocalForecast): string {
+export function renderForecast(forecast: LocalForecast, selectedId: ScenarioId | null = null): string {
   const explained = explainForecast(forecast);
   const intro = explained.filter((item) => item.scenarioId === "forecast").map(itemHtml).join("");
   const cards = forecast.scenarios
     .map((scenario) => {
       const rows = explained.filter((item) => item.scenarioId === scenario.id).map(itemHtml).join("");
       const warnings = scenario.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
-      return `<article class="card"><h2>${escapeHtml(scenario.title)}</h2>${rows}<ul class="warnings">${warnings}</ul><button type="button" data-scenario="${escapeHtml(scenario.id)}">План</button></article>`;
+      const chosen = scenario.id === selectedId;
+      const action = chosen ? "Сейчас на экранах" : "Показать на экранах";
+      return `<article class="card${chosen ? " is-chosen" : ""}"><h2>${escapeHtml(scenario.title)}</h2>${rows}<ul class="warnings">${warnings}</ul><button type="button" class="btn${chosen ? "" : " btn-ghost"}" data-scenario="${escapeHtml(scenario.id)}"${chosen ? " aria-current=\"true\"" : ""}>${action}</button></article>`;
     })
     .join("");
   return `${intro}${cards}`;

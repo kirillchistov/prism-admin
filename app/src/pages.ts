@@ -56,10 +56,12 @@ function scenarioItems(view: ScreenView): ExplanationItem[] {
 function banner(source: ScreenSource): string {
   const label = CATEGORY_LABELS[source.brief.category];
   const money = formatRub(source.brief.monthlyBudgetRub);
+  const forget = `<button type="button" id="forget-brief">Вернуть пример</button>`;
   if (source.origin === "brief") {
-    return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. <button type="button" id="forget-brief">Вернуть пример</button></p>`;
+    return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${forget}</p>`;
   }
-  return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. Кабинета и замеров нет. ${EXAMPLE}</p>`;
+  const reset = source.scenarioId !== "test_one_channel" ? ` ${forget}` : "";
+  return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. Кабинета и замеров нет. ${EXAMPLE}${reset}</p>`;
 }
 
 function kpi(title: string, value: string, note: string): string {
@@ -379,8 +381,9 @@ function report(view: ScreenView): string {
 
 function advisor(view: ScreenView): string {
   return `${banner(view.source)}
-    <header class="page-head"><h1>Разбор</h1><p>Все сценарии этого брифа. У каждой цифры своя метка. Выбран сейчас «${escapeHtml(view.scenario.title)}».</p></header>
-    <section class="panel stack">${renderForecast(view.forecast)}</section>`;
+    <header class="page-head"><h1>Разбор</h1><p>Все сценарии этого брифа, у каждой цифры своя метка. «Показать на экранах» оставляет сценарий на дашборде, в отчёте и в остальных разделах. Сейчас <strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>.</p></header>
+    <section class="stack">${renderForecast(view.forecast, view.scenario.id)}</section>
+    <section id="plan" class="panel">${renderPlan(view.forecast, view.scenario.id)}</section>`;
 }
 
 function competitors(view: ScreenView): string {

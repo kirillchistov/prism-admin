@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief } from "../../forecast/src/index.ts";
+import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, measureFor, MEDICAL_AD_WARNING, planFor, runBrief } from "../../forecast/src/index.ts";
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderPlan } from "./render.ts";
 import { APP_ROUTES, pageFromPath } from "./routes.ts";
@@ -412,10 +412,17 @@ function traffic(view: ScreenView): string {
     <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section></div>`;
 }
 
+function measureRows(view: ScreenView): string {
+  return measureFor(view.forecast, view.scenario.id).lines
+    .map((line) => `<tr><td>${escapeHtml(line.field)}</td><td>${escapeHtml(line.how)}</td></tr>`)
+    .join("");
+}
+
 function report(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Недельный отчёт", `Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
-    <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
+    <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
+    <section class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table></section></div>`;
 }
 
 function advisor(view: ScreenView): string {

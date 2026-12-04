@@ -82,6 +82,7 @@ describe("landing and demo shell", () => {
     const report = renderDocument("/report", cabinet);
     assert.equal(report.includes("прогноз звонков не строится"), true);
     assert.equal(report.includes("Запустить только"), false);
+    assert.equal(report.includes("Весь срок кабинета"), true);
     assert.equal(renderDocument("/demo", cabinet).includes('value="11400"'), true);
     assert.equal(renderDocument("/analytics", cabinet).includes("Авито"), false);
   });
@@ -135,7 +136,11 @@ describe("landing and demo shell", () => {
     assert.equal(renderDocument("/sales").includes("Потолок потерь"), true);
     assert.equal(renderDocument("/sales").includes("сколько поставлено на кон"), true);
     assert.equal(renderDocument("/leads").includes("считает лидами"), true);
-    assert.equal(renderDocument("/report").includes("Недели, которые можно отдать подрядчику."), true);
+    const report = renderDocument("/report");
+    assert.equal(report.includes("Недели, которые можно отдать подрядчику."), true);
+    assert.equal(report.includes("Что записать"), true);
+    assert.equal(report.includes("Только «2ГИС»."), true);
+    assert.equal(report.includes("правило, не замер"), true);
     assert.equal(renderDocument("/analytics").includes("Пороги читаемого теста"), true);
     assert.equal(renderDocument("/profile").includes("Проверить один канал"), true);
   });

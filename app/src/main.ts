@@ -132,6 +132,30 @@ function bindCopy(root: ParentNode): void {
   });
 }
 
+function bindHints(root: ParentNode): void {
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>(".hint")];
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const id = button.getAttribute("aria-controls");
+      const body = id ? document.getElementById(id) : null;
+      if (!body) {
+        return;
+      }
+      const willOpen = body.hasAttribute("hidden");
+      for (const other of buttons) {
+        const otherId = other.getAttribute("aria-controls");
+        const otherBody = otherId ? document.getElementById(otherId) : null;
+        if (!otherBody) {
+          continue;
+        }
+        const stayOpen = willOpen && other === button;
+        otherBody.toggleAttribute("hidden", !stayOpen);
+        other.setAttribute("aria-expanded", stayOpen ? "true" : "false");
+      }
+    });
+  }
+}
+
 function paint(): void {
   if (!app) {
     return;
@@ -140,6 +164,7 @@ function paint(): void {
   bindDemo();
   bindChoices(document);
   bindCopy(document);
+  bindHints(document);
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);
     paint();

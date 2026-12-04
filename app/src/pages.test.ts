@@ -127,6 +127,9 @@ describe("landing and demo shell", () => {
     assert.equal(dashboard.includes("2ГИС"), true);
     assert.match(dashboard, /6–34/);
     assert.equal(dashboard.includes("Остаётся"), true);
+    assert.equal(dashboard.includes("порог одного канала"), true);
+    assert.match(dashboard, /class="hint-body" hidden/);
+    assert.equal(dashboard.includes("Недели, которые можно отдать подрядчику."), true);
     assert.match(renderDocument("/analytics"), /2ГИС[\s\S]{0,120}проверка/);
     assert.match(renderDocument("/leads"), /6–34/);
     assert.equal(renderDocument("/sales").includes("Потолок потерь"), true);

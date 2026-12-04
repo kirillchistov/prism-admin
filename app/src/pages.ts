@@ -318,24 +318,58 @@ function channelRole(view: ScreenView, channelKey: string, blocked: boolean): st
   }
 }
 
+function hintButton(id: string): string {
+  return `<button type="button" class="hint" aria-expanded="false" aria-controls="${id}" aria-label="Пояснение"><span aria-hidden="true">i</span></button>`;
+}
+
+function hintBody(id: string, html: string): string {
+  return `<p id="${id}" class="hint-body" hidden>${html}</p>`;
+}
+
+function dashCard(id: string, title: string, value: string, subtitle: string, detail: string): string {
+  return `<article class="kpi"><div class="kpi-top"><p class="kpi-title">${escapeHtml(title)}</p>${hintButton(id)}</div><strong>${escapeHtml(value)}</strong><p class="subhead">${escapeHtml(subtitle)}</p>${hintBody(id, detail)}</article>`;
+}
+
+function spendCaption(view: ScreenView): string {
+  switch (view.scenario.id) {
+    case "test_one_channel":
+      return "порог одного канала";
+    case "maps_cabinet":
+      return "сумма за весь срок кабинета";
+    case "hold":
+      return "расход, который уже идёт";
+    case "do_not_spend":
+      return "сценарий без новой площадки";
+  }
+}
+
 function dashboard(view: ScreenView): string {
   const spend = spendItem(view);
-  const budgetNote = view.source.origin === "brief" ? FACT : EXAMPLE;
+  const calls = scenarioItems(view).find((entry) => entry.text.includes("звонк") || entry.text.startsWith("Звонки"));
+  const budgetMark = view.source.origin === "brief" ? FACT : EXAMPLE;
   const title = view.source.origin === "brief" ? CATEGORY_LABELS[view.source.brief.category] : "Пример оптики";
   const warnings = view.scenario.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
-  return `${banner(view.source)}
-    <header class="page-head"><h1>${escapeHtml(title)}</h1><p><strong>${escapeHtml(view.scenario.title)}.</strong> ${escapeHtml(view.scenario.summary)}</p></header>
+  const channelDetail = view.scenario.lines.length
+    ? view.scenario.lines
+        .map((line) => `${escapeHtml(line.name)}: ${escapeHtml(formatRub(line.spendRub))}. ${escapeHtml(line.calls?.label ?? "Звонки по строке не считаются.")}`)
+        .join("<br>")
+    : escapeHtml(view.scenario.summary);
+  const callDetail = calls
+    ? `${tag(calls.label, calls.tag.kind)} ${escapeHtml(calls.text)}`
+    : `${tag("правило, не замер", "rule")} Звонки по этому сценарию не считаются.`;
+  return `<div class="dashboard">${banner(view.source)}
+    <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет месяца, сумма и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
-      ${kpi("Бюджет", formatRub(view.source.brief.monthlyBudgetRub), budgetNote)}
-      ${kpi(spendTitle(view), formatRub(view.scenario.spendRub), tag(spend.label, spend.tag.kind))}
-      ${kpi("Звонки", callFigure(view), callTag(view))}
-      ${kpi("Остаётся", formatRub(view.scenario.unspentRub), tag(spend.label, spend.tag.kind))}
+      ${dashCard("hint-budget", "Бюджет", formatRub(view.source.brief.monthlyBudgetRub), view.source.origin === "brief" ? "как вы назвали в брифе" : "как в примере", `${budgetMark} Месячный потолок. В проверку уходит только сумма сценария.`)}
+      ${dashCard("hint-spend", spendTitle(view), formatRub(view.scenario.spendRub), spendCaption(view), `${tag(spend.label, spend.tag.kind)} ${escapeHtml(spend.text)}`)}
+      ${dashCard("hint-calls", "Звонки", callFigure(view), view.scenario.calls ? "диапазон на сумму сценария" : "у сценария нет диапазона звонков", callDetail)}
+      ${dashCard("hint-keep", "Остаётся", formatRub(view.scenario.unspentRub), "остаток месяца после суммы сценария", `${tag(spend.label, spend.tag.kind)} Эта сумма в другие каналы не раскладывается.`)}
     </section>
-    ${decisionRows(view)}
+    <section class="block"><div class="block-head"><div><h2>Канал</h2><p class="subhead">${view.scenario.lines.length ? "Площадка, которую открывает сценарий, и звонки по ней." : "У сценария нет строки канала."}</p></div>${hintButton("hint-channel")}</div>${hintBody("hint-channel", channelDetail)}${decisionRows(view)}</section>
     <div class="split">
-      <section class="panel">${renderPlan(view.forecast, view.scenario.id)}</section>
-      <section class="panel"><h2>Оговорки сценария</h2><ul class="warnings">${warnings}</ul></section>
-    </div>`;
+      <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div>${hintButton("hint-plan")}</div>${hintBody("hint-plan", "Текст совпадает со списком недель. Диапазон звонков остаётся в карточке выше.")}${renderPlan(view.forecast, view.scenario.id)}</section>
+      <section class="block"><div class="block-head"><div><h2>Оговорки</h2><p class="subhead">Условия, при которых цифры сценария читаются так.</p></div></div><ul class="warnings">${warnings}</ul></section>
+    </div></div>`;
 }
 
 function sales(view: ScreenView): string {

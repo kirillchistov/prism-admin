@@ -255,6 +255,68 @@ p { margin: 0; }
 
 .content > * + * { margin-top: 0.8rem; }
 
+.dashboard { display: grid; gap: 0.9rem; }
+.dashboard .page-head { margin: 0; }
+.dashboard .page-head h1 { font-size: clamp(1.6rem, 2vw, 2rem); font-weight: 700; }
+.dashboard h2 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+.dashboard .subhead {
+  margin: 0.28rem 0 0;
+  color: #667085;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.dashboard .block,
+.dashboard .kpi {
+  border: 1px solid #d0d5dd;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.04);
+}
+.dashboard .block { padding: 1rem 1.05rem 1.1rem; }
+.dashboard .kpi { padding: 0.95rem 1rem 0.85rem; }
+.dashboard .block-head,
+.dashboard .kpi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.dashboard .kpi-title {
+  margin: 0;
+  color: #667085;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.dashboard .kpi strong { margin-top: 0.55rem; font-size: 1.65rem; }
+.dashboard .kpi .subhead { margin-top: 0.4rem; font-size: 0.78rem; }
+.dashboard .sheet { border: 0; box-shadow: none; border-radius: 0.7rem; }
+.dashboard .plan-head { margin-top: 0.35rem; }
+.hint {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 1px solid #d0d5dd;
+  border-radius: 999px;
+  background: #fff;
+  color: #667085;
+  font-family: Georgia, "Source Serif 4", serif;
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1;
+  cursor: pointer;
+}
+.hint[aria-expanded="true"] { border-color: #84adff; background: #eef4ff; color: #155eef; }
+.hint-body {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.7rem;
+  background: #f8fafc;
+  color: #344054;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.hint-body[hidden] { display: none; }
+
 .card h2, .plan h2 { font-size: 1.15rem; }
 .card.is-chosen { border-color: #b2ccff; box-shadow: 0 0 0 3px rgba(21, 94, 239, 0.12); }
 .card .btn { margin-top: 0.85rem; }

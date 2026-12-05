@@ -11,6 +11,10 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("10 000 ₽"), true);
     assert.equal(text.includes("допущение, не замер"), true);
     assert.equal(/romi/i.test(text), false);
+    const sheet = text.split("Что записать")[1] ?? "";
+    assert.equal(sheet.includes("Только «2ГИС»."), true);
+    assert.equal(sheet.includes("₽"), false);
+    assert.equal(sheet.includes("6–34"), false);
   });
 
   it("does not name a channel when the choice is not to advertise", () => {
@@ -18,6 +22,8 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("не запускать"), true);
     assert.equal(text.includes("0 ₽"), true);
     assert.equal(text.includes("10 000"), false);
+    assert.equal(text.includes("Площадок в листе нет."), true);
+    assert.equal(text.includes("2ГИС"), false);
   });
 
   it("keeps a cabinet quote to a single week", () => {
@@ -33,5 +39,8 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("11 400 ₽"), true);
     assert.equal(text.includes("прогноз звонков не строится"), true);
     assert.equal(text.includes("Неделя 2"), false);
+    const sheet = text.split("Что записать")[1] ?? "";
+    assert.equal(sheet.includes("Весь срок кабинета"), true);
+    assert.equal(sheet.includes("11 400"), false);
   });
 });

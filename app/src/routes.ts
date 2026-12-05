@@ -14,7 +14,35 @@ export const APP_ROUTES = [
 export type AppRoute = (typeof APP_ROUTES)[number];
 export type PageId = AppRoute["id"] | "landing";
 
-export function pageFromPath(pathname: string): PageId {
-  const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+export function readBase(): string {
+  let value = "/";
+  try {
+    value = import.meta.env.BASE_URL || "/";
+  } catch {
+    value = "/";
+  }
+  return value.endsWith("/") ? value : `${value}/`;
+}
+
+export function appHref(path: string, base = readBase()): string {
+  const normalized = base.endsWith("/") ? base : `${base}/`;
+  if (path === "/" || path === "") {
+    return normalized;
+  }
+  return `${normalized}${path.replace(/^\//, "")}`;
+}
+
+export function pageFromPath(pathname: string, base = readBase()): PageId {
+  const prefix = (base.endsWith("/") ? base.slice(0, -1) : base);
+  let path = pathname;
+  if (prefix !== "" && (path === prefix || path.startsWith(`${prefix}/`))) {
+    path = path.slice(prefix.length) || "/";
+  }
+  if (path.length > 1 && path.endsWith("/")) {
+    path = path.slice(0, -1);
+  }
+  if (path === "") {
+    path = "/";
+  }
   return APP_ROUTES.find((route) => route.path === path)?.id ?? "landing";
 }

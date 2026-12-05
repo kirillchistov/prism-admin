@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build": "vite build && node scripts/pages-404.mjs",
     "test": "node --experimental-strip-types --test src/*.test.ts"
   },
   "devDependencies": {

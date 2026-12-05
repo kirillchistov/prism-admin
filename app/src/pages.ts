@@ -1,7 +1,7 @@
 import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, measureFor, MEDICAL_AD_WARNING, planFor, runBrief } from "../../forecast/src/index.ts";
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario, WeekCount } from "../../forecast/src/index.ts";
 import { renderForecast, renderPlan } from "./render.ts";
-import { APP_ROUTES, pageFromPath } from "./routes.ts";
+import { APP_ROUTES, appHref, pageFromPath } from "./routes.ts";
 import type { PageId } from "./routes.ts";
 import { sampleSource } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
@@ -66,7 +66,7 @@ function banner(source: ScreenSource): string {
 }
 
 function brand(): string {
-  return `<a class="brand" href="/"><span class="mark" aria-hidden="true">P</span><span>PriSMB</span></a>`;
+  return `<a class="brand" href="${appHref("/")}"><span class="mark" aria-hidden="true">P</span><span>PriSMB</span></a>`;
 }
 
 function callBasis(calls: CallRange): string {
@@ -104,7 +104,7 @@ function landing(): string {
           <a href="#example">Пример</a>
           <a href="#who">Кому</a>
         </nav>
-        <a class="btn" href="/demo"><span class="btn-ico" aria-hidden="true">→</span>Разобрать бюджет</a>
+        <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Разобрать бюджет</a>
       </div>
     </header>
     <section class="hero">
@@ -112,8 +112,8 @@ function landing(): string {
       <h1>Следующий бюджет приводит <em>звонки</em></h1>
       <p class="lede">За шесть вопросов PriSMB называет канал, сумму проверки и диапазон звонков. План на недели можно отдать подрядчику. Остаток месяца остаётся у вас.</p>
       <div class="cta-row">
-        <a class="btn" href="/demo"><span class="btn-ico" aria-hidden="true">→</span>Разобрать свой бюджет</a>
-        <a class="btn btn-ghost" href="/dashboard">Смотреть пример</a>
+        <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Разобрать свой бюджет</a>
+        <a class="btn btn-ghost" href="${appHref("/dashboard")}">Смотреть пример</a>
       </div>
       <div class="stage">
         <div class="rail" aria-hidden="true">
@@ -514,7 +514,7 @@ function profile(view: ScreenView): string {
         <div><dt>Звонки</dt><dd>${escapeHtml(calls)}</dd></div>
         <div><dt>Запись за неделю</dt><dd>${view.forecast.weekFact ? escapeHtml(view.forecast.weekFact.text) : "не записана"}</dd></div>
       </dl>
-      <a class="btn" href="/demo">Открыть бриф</a>
+      <a class="btn" href="${appHref("/demo")}">Открыть бриф</a>
     </section></div>`;
 }
 
@@ -553,7 +553,7 @@ function sidebar(active: PageId): string {
       const links = APP_ROUTES.filter((route) => route.group === group)
         .map((route) => {
           const current = route.id === active ? " aria-current=\"page\"" : "";
-          return `<a href="${route.path}"${current}>${escapeHtml(route.label)}</a>`;
+          return `<a href="${appHref(route.path)}"${current}>${escapeHtml(route.label)}</a>`;
         })
         .join("");
       return `<p class="nav-label">${group}</p>${links}`;

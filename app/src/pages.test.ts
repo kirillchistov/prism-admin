@@ -148,6 +148,35 @@ describe("landing and demo shell", () => {
     assert.equal(renderDocument("/profile").includes("не записана"), true);
   });
 
+  it("walks the example, the chosen scenario, the plan and the sheet", () => {
+    const dashboard = renderDocument("/dashboard");
+    assert.equal(dashboard.includes('aria-label="Проход"'), true);
+    assert.match(dashboard, /aria-current="step">Пример/);
+    assert.equal(dashboard.includes('href="/advisor"'), true);
+    assert.equal(dashboard.includes('href="/report#plan"'), true);
+    assert.equal(dashboard.includes('href="/report#sheet"'), true);
+    const advisor = renderDocument("/advisor");
+    assert.match(advisor, /aria-current="step">Сценарий/);
+    assert.equal(advisor.includes('aria-current="step">Пример'), false);
+    const report = renderDocument("/report");
+    assert.match(report, /aria-current="step">План/);
+    assert.match(report, /aria-current="step">Лист/);
+    assert.equal(report.includes('id="plan"'), true);
+    assert.equal(report.includes('id="sheet"'), true);
+    assert.equal(report.includes("Только «2ГИС»."), true);
+    assert.equal(renderDocument("/sales").includes('aria-label="Проход"'), false);
+    assert.equal(renderDocument("/").includes('aria-label="Проход"'), false);
+    const own = renderDocument(
+      "/dashboard",
+      briefSource({
+        brief: { category: "clinic", monthlyBudgetRub: 3_000, horizonWeeks: 8 },
+        scenarioId: null,
+      }),
+    );
+    assert.match(own, /aria-current="step">Ваш бриф/);
+    assert.equal(own.includes('aria-current="step">Пример'), false);
+  });
+
   it("shows a recorded week as a fact and leaves the sample test in place", () => {
     const source = briefSource({
       brief: {

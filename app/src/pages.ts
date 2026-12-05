@@ -69,6 +69,22 @@ function brand(): string {
   return `<a class="brand" href="${appHref("/")}"><span class="mark" aria-hidden="true">P</span><span>PriSMB</span></a>`;
 }
 
+function pass(page: "dashboard" | "advisor" | "report", source: ScreenSource): string {
+  const steps = [
+    { page: "dashboard", label: source.origin === "brief" ? "Ваш бриф" : "Пример", href: appHref("/dashboard") },
+    { page: "advisor", label: "Сценарий", href: appHref("/advisor") },
+    { page: "report", label: "План", href: `${appHref("/report")}#plan` },
+    { page: "report", label: "Лист", href: `${appHref("/report")}#sheet` },
+  ] as const;
+  const items = steps
+    .map((step) => {
+      const current = step.page === page ? ` aria-current="step"` : "";
+      return `<li><a href="${step.href}"${current}>${escapeHtml(step.label)}</a></li>`;
+    })
+    .join("");
+  return `<nav class="pass" aria-label="Проход"><ol>${items}</ol></nav>`;
+}
+
 function callBasis(calls: CallRange): string {
   switch (calls.evidence.kind) {
     case "fact":
@@ -92,7 +108,7 @@ function landing(): string {
   const range = calls ? `${calls.low}–${calls.high}` : "—";
   const category = CATEGORY_LABELS[source.brief.category];
   const weeks = planFor(preview.forecast, scenario.id).weeks.length;
-  const followUp = weeks > 1 ? `Недели 2–${weeks}. Записывать звонки и откуда они пришли.` : "";
+  const followUp = weeks > 1 ? `Недели 2–${weeks}. Записывать звонки и источники.` : "";
   const spendBasis = line?.evidence.kind === "benchmark" ? "Сумма проверки взята из прайса." : "Сумма проверки — порог канала.";
   const basis = calls ? `${callBasis(calls)} ${spendBasis}` : spendBasis;
   return `<div class="landing">
@@ -100,7 +116,7 @@ function landing(): string {
       <div class="landing-nav">
         ${brand()}
         <nav class="nav-links" aria-label="Разделы">
-          <a href="#get">Что получите</a>
+          <a href="#get">Что в результате</a>
           <a href="#example">Пример</a>
           <a href="#who">Кому</a>
         </nav>
@@ -109,10 +125,10 @@ function landing(): string {
     </header>
     <section class="hero">
       <p class="eyebrow"><i></i>Для сети из нескольких точек</p>
-      <h1>Следующий бюджет приводит <em>звонки</em></h1>
-      <p class="lede">За шесть вопросов PriSMB называет канал, сумму проверки и диапазон звонков. План на недели можно отдать подрядчику. Остаток месяца остаётся у вас.</p>
+      <h1>Бюджет приводит <em>звонки и клиентов</em></h1>
+      <p class="lede">За шесть вопросов подбираем канал, тестовый бюджет и диапазон звонков. План на неделю можно отдать подрядчику. Контроль звонков - остается вам</p>
       <div class="cta-row">
-        <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Разобрать свой бюджет</a>
+        <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Проверить свой план</a>
         <a class="btn btn-ghost" href="${appHref("/dashboard")}">Смотреть пример</a>
       </div>
       <div class="stage">
@@ -154,7 +170,7 @@ function landing(): string {
         <article><span class="n">01</span><strong>Канал</strong><p>Одна площадка, которую можно прочитать за срок брифа. В примере это ${escapeHtml(channel)}.</p></article>
         <article><span class="n">02</span><strong>Сумма</strong><p>На проверку уходит порог канала: ${escapeHtml(spend)} из ${escapeHtml(budget)}.</p></article>
         <article><span class="n">03</span><strong>Звонки</strong><p>Диапазон ${escapeHtml(range)}, с которым сверяете факт ближайших недель.</p></article>
-        <article><span class="n">04</span><strong>План</strong><p>${weeks} недели действий. Текст копируется и уходит подрядчику.</p></article>
+        <article><span class="n">04</span><strong>План</strong><p>${weeks} недели действий. Текст можно скопировать подрядчику.</p></article>
       </div>
     </section>
     <section class="section" id="example">
@@ -361,6 +377,7 @@ function dashboard(view: ScreenView): string {
     ? `${tag(calls.label, calls.tag.kind)} ${escapeHtml(calls.text)}`
     : `${tag("правило, не замер", "rule")} Звонки по этому сценарию не считаются.`;
   return `<div class="screen">${banner(view.source)}
+    ${pass("dashboard", view.source)}
     ${weekFactNote(view.forecast)}
     <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет месяца, сумма и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
@@ -465,13 +482,15 @@ function weekForm(view: ScreenView): string {
 
 function report(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
+    ${pass("report", view.source)}
     ${screenHead("Недельный отчёт", `Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
-    <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
-    <section class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table>${weekFactNote(view.forecast)}${weekForm(view)}</section></div>`;
+    <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
+    <section id="sheet" class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table>${weekFactNote(view.forecast)}${weekForm(view)}</section></div>`;
 }
 
 function advisor(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
+    ${pass("advisor", view.source)}
     ${screenHead("Разбор", `Сценарии брифа с меткой у каждой цифры. Сейчас <strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>.`, "hint-advisor", "«Показать на экранах» оставляет выбранный сценарий на дашборде, в отчёте и в остальных разделах.")}
     <section class="stack">${renderForecast(view.forecast, view.scenario.id)}</section>
     <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели выбранного сценария.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;

@@ -237,6 +237,59 @@ p { margin: 0; }
   color: #1849a9;
 }
 
+.pass {
+  border: 1px solid #d0d5dd;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 10px 28px rgba(16, 24, 40, 0.04);
+  padding: 0.45rem 0.55rem;
+}
+
+.pass ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pass;
+}
+
+.pass li { display: flex; align-items: center; }
+
+.pass li + li::before {
+  content: "";
+  width: 0.7rem;
+  height: 1px;
+  margin-right: 0.35rem;
+  background: #d0d5dd;
+}
+
+.pass a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.65rem;
+  border-radius: 999px;
+  color: #344054;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pass a::before {
+  counter-increment: pass;
+  content: counter(pass, decimal-leading-zero);
+  color: #98a2b3;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.pass a[aria-current="step"] { background: #eef4ff; color: #1849a9; }
+
+.pass a[aria-current="step"]::before { color: #1849a9; }
+
 .kpis, .split { display: grid; gap: 0.8rem; }
 
 .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }

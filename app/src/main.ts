@@ -212,6 +212,10 @@ function paint(): void {
     sessionStorage.removeItem(SESSION_KEY);
     paint();
   });
+  const target = location.hash.replace(/^#/, "");
+  if (target) {
+    document.getElementById(target)?.scrollIntoView();
+  }
 }
 
 paint();

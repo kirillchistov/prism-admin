@@ -17,6 +17,22 @@ describe("plan text for a contractor", () => {
     assert.equal(sheet.includes("6–34"), false);
   });
 
+  it("leaves a recorded week out of the contractor text", () => {
+    const text = planPlainText(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCount: { channel: "twogis", spendRub: 2_000, calls: 3 },
+      }),
+      "test_one_channel",
+    );
+    assert.equal(text.includes("10 000 ₽"), true);
+    assert.equal(text.includes("6–34"), true);
+    assert.equal(text.includes("2 000"), false);
+    assert.equal(text.includes("3 звонков за неделю"), false);
+  });
+
   it("does not name a channel when the choice is not to advertise", () => {
     const text = planPlainText(runBrief({ category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 }), "do_not_spend");
     assert.equal(text.includes("не запускать"), true);

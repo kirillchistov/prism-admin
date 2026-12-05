@@ -29,6 +29,24 @@ describe("demo screen", () => {
     assert.equal(html.includes("допущение, не замер"), true);
   });
 
+  it("keeps a recorded week beside the plan and leaves the weeks unchanged", () => {
+    const html = renderPlan(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCount: { channel: "twogis", spendRub: 2_000, calls: 3 },
+      }),
+      "test_one_channel",
+    );
+    assert.match(html, /week-beside[\s\S]*факт[\s\S]*2 000 ₽ и 3 звонков за неделю/);
+    assert.equal(html.includes("Потолок и диапазон остаются в неделях выше."), true);
+    assert.match(html, /10 000 ₽/);
+    assert.match(html, /6–34/);
+    const copied = html.split('class="plan-sheet"')[1] ?? "";
+    assert.equal(copied.includes("2 000 ₽ и 3 звонков"), false);
+  });
+
   it("plans only the chosen scenario", () => {
     const forecast = runBrief({ category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 });
     const html = renderPlan(forecast, "do_not_spend");

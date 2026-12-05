@@ -191,6 +191,8 @@ describe("landing and demo shell", () => {
     const dashboard = renderDocument("/dashboard", source);
     assert.equal(dashboard.includes("«2ГИС»: 2 000 ₽ и 3 звонков за неделю."), true);
     assert.equal(dashboard.includes(">факт<"), true);
+    assert.equal(dashboard.includes("Потолок и диапазон остаются в неделях выше."), true);
+    assert.equal(renderDocument("/dashboard").includes("Запись за неделю вносится на листе и появляется здесь."), true);
     assert.match(dashboard, /10 000 ₽/);
     assert.match(dashboard, /6–34/);
     assert.equal(dashboard.includes("замеров нет"), false);

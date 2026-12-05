@@ -378,7 +378,6 @@ function dashboard(view: ScreenView): string {
     : `${tag("правило, не замер", "rule")} Звонки по этому сценарию не считаются.`;
   return `<div class="screen">${banner(view.source)}
     ${pass("dashboard", view.source)}
-    ${weekFactNote(view.forecast)}
     <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет месяца, сумма и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
       ${dashCard("hint-budget", "Бюджет", formatRub(view.source.brief.monthlyBudgetRub), view.source.origin === "brief" ? "как вы назвали в брифе" : "как в примере", `${budgetMark} Месячный потолок. В проверку уходит только сумма сценария.`)}
@@ -485,7 +484,7 @@ function report(view: ScreenView): string {
     ${pass("report", view.source)}
     ${screenHead("Недельный отчёт", `Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
     <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
-    <section id="sheet" class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table>${weekFactNote(view.forecast)}${weekForm(view)}</section></div>`;
+    <section id="sheet" class="block"><div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div>${hintButton("hint-measure")}</div>${hintBody("hint-measure", `${tag("правило, не замер", "rule")} Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.`)}<table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${measureRows(view)}</tbody></table>${weekForm(view)}</section></div>`;
 }
 
 function advisor(view: ScreenView): string {

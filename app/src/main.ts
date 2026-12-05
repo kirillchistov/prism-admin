@@ -165,6 +165,7 @@ function bindWeek(): void {
       }
       runBrief(brief);
       writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
+      history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
       paint();
     } catch (caught) {
       if (error) {

@@ -467,6 +467,17 @@ input:focus, select:focus { outline: 3px solid rgba(21, 94, 239, 0.18); border-c
 .plan-head { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
 .plan ol { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.45rem; }
 .plan li { padding: 0.65rem 0.75rem; border-radius: 0.75rem; background: #f8fafc; }
+.week-beside {
+  margin: 0.8rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #f5f8ff;
+  color: #1849a9;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.week-beside + .week-beside { margin-top: 0.45rem; }
 .plan-sheet {
   margin: 0.9rem 0 0;
   padding: 0.8rem 0.9rem;

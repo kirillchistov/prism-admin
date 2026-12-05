@@ -1,4 +1,4 @@
-import { explainForecast, planFor } from "../../forecast/src/index.ts";
+import { explainForecast, measureFor, planFor } from "../../forecast/src/index.ts";
 import type { ExplanationItem, LocalForecast, ScenarioId } from "../../forecast/src/index.ts";
 import { planPlainText } from "./plan-text.ts";
 
@@ -39,11 +39,20 @@ export function renderForecast(forecast: LocalForecast, selectedId: ScenarioId |
 }
 
 function recordedBeside(forecast: LocalForecast): string {
-  const fact = forecast.weekFact;
-  if (!fact) {
+  if (forecast.weekFacts.length === 0) {
     return `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Запись за неделю вносится на листе и появляется здесь.</p>`;
   }
-  return `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(fact.text)}</p><p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Потолок и диапазон остаются в неделях выше.</p>`;
+  const facts = forecast.weekFacts
+    .map((fact) => `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(fact.text)}</p>`)
+    .join("");
+  return `${facts}<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Потолок и диапазон остаются в неделях выше.</p>`;
+}
+
+export function renderMeasure(forecast: LocalForecast, scenarioId: ScenarioId): string {
+  const rows = measureFor(forecast, scenarioId).lines
+    .map((line) => `<tr><td>${escapeHtml(line.field)}</td><td>${escapeHtml(line.how)}</td></tr>`)
+    .join("");
+  return `<div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div></div><table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${rows}</tbody></table><p class="subhead">Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.</p>`;
 }
 
 export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): string {

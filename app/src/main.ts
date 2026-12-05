@@ -1,9 +1,9 @@
-import { runBrief } from "../../forecast/src/index.ts";
-import type { LocalCategory, ScenarioId } from "../../forecast/src/index.ts";
+import { runBrief, weekRecords } from "../../forecast/src/index.ts";
+import type { LocalCategory, LocalForecast, ScenarioId } from "../../forecast/src/index.ts";
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
-import { renderDocument } from "./pages.ts";
-import { renderForecast, renderPlan } from "./render.ts";
+import { renderDocument, renderPass } from "./pages.ts";
+import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
 
@@ -70,16 +70,30 @@ function bindDemo(): void {
     event.preventDefault();
     error.textContent = "";
     plan.innerHTML = "";
+    const sheet = document.querySelector<HTMLElement>("#sheet");
+    if (sheet && !sheet.querySelector("#week-count")) {
+      sheet.innerHTML = "";
+    }
     try {
       const brief = briefFromForm(readValues(form));
-      const recorded = readSource().brief.weekCount;
-      if (recorded) {
-        brief.weekCount = recorded;
+      const recorded = weekRecords(readSource().brief);
+      if (recorded.length > 0) {
+        brief.weekCounts = recorded;
       }
       const forecast = runBrief(brief);
-      writeSource({ brief, scenarioId: null, origin: "brief" });
-      result.innerHTML = renderForecast(forecast);
+      const scenario = forecast.scenarios.find((item) => item.id === "test_one_channel") ?? forecast.scenarios[0];
+      if (!scenario) {
+        throw new Error("В прогнозе нет сценария");
+      }
+      const saved = { brief, scenarioId: scenario.id, origin: "brief" as const };
+      writeSource(saved);
+      result.innerHTML = renderForecast(forecast, scenario.id);
       bindChoices(result);
+      showChosen(forecast, scenario.id);
+      const nav = document.querySelector("nav.pass");
+      if (nav) {
+        nav.outerHTML = renderPass("demo", saved);
+      }
     } catch (caught) {
       result.innerHTML = "";
       error.textContent = caught instanceof Error ? caught.message : "Не получилось посчитать";
@@ -97,11 +111,7 @@ function bindChoices(root: ParentNode): void {
         return;
       }
       writeSource({ brief: source.brief, scenarioId, origin: source.origin });
-      const plan = document.querySelector<HTMLElement>("#plan");
-      if (plan) {
-        plan.innerHTML = renderPlan(forecast, scenarioId);
-        bindCopy(plan);
-      }
+      showChosen(forecast, scenarioId);
       const current = document.querySelector("#current-scenario");
       const chosen = forecast.scenarios.find((item) => item.id === scenarioId);
       if (current && chosen) {
@@ -120,6 +130,18 @@ function bindChoices(root: ParentNode): void {
       });
     });
   });
+}
+
+function showChosen(forecast: LocalForecast, scenarioId: ScenarioId): void {
+  const plan = document.querySelector<HTMLElement>("#plan");
+  if (plan) {
+    plan.innerHTML = renderPlan(forecast, scenarioId);
+    bindCopy(plan);
+  }
+  const sheet = document.querySelector<HTMLElement>("#sheet");
+  if (sheet && !document.querySelector("#week-count")) {
+    sheet.innerHTML = renderMeasure(forecast, scenarioId);
+  }
 }
 
 function bindCopy(root: ParentNode): void {
@@ -156,13 +178,11 @@ function bindWeek(): void {
       });
       const source = readSource();
       const brief = { ...source.brief };
-      if (weekCount) {
-        brief.weekCount = weekCount;
-      } else if (String(data.get("weekBound") ?? "") === "1") {
-        delete brief.weekCount;
-      } else {
+      if (!weekCount) {
         throw new Error("Назовите расход или число звонков. Пустое поле числом не заполняется.");
       }
+      brief.weekCounts = [...weekRecords(brief), weekCount];
+      delete brief.weekCount;
       runBrief(brief);
       writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
       history.replaceState(null, "", `${location.pathname}${location.search}#plan`);

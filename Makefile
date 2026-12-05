@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := test
 
-.PHONY: test check install demo
+.PHONY: test check install demo hooks
 
 test:
 	npm test --prefix forecast
@@ -14,3 +14,7 @@ install:
 
 demo:
 	npm run dev --prefix app
+
+hooks:
+	mkdir -p .git/hooks
+	ln -sfn ../../.githooks/pre-commit .git/hooks/pre-commit

@@ -68,6 +68,41 @@ describe("recorded week", () => {
     assert.equal(warning.includes("Авито"), true);
   });
 
+  it("keeps an earlier week when a later week is recorded", () => {
+    const forecast = buildLocalForecast({
+      ...optics,
+      weekCounts: [
+        { channel: "twogis", spendRub: 2_000, calls: 3 },
+        { channel: "twogis", spendRub: 1_500, calls: 1 },
+      ],
+    });
+    const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.spendRub, 10_000);
+    assert.equal(test?.lossCeilingRub, 10_000);
+    assert.equal(test?.calls?.low, 6);
+    assert.equal(test?.calls?.high, 34);
+    assert.deepEqual(
+      forecast.weekFacts.map((fact) => fact.text),
+      ["«2ГИС»: 2 000 ₽ и 3 звонков за неделю.", "«2ГИС»: 1 500 ₽ и 1 звонков за неделю."],
+    );
+  });
+
+  it("drops only the record whose channel the category does not use", () => {
+    const forecast = buildLocalForecast({
+      ...optics,
+      weekCounts: [
+        { channel: "twogis", spendRub: 2_000, calls: 3 },
+        { channel: "avito", spendRub: 1_000, calls: 1 },
+      ],
+    });
+    assert.deepEqual(
+      forecast.weekFacts.map((fact) => fact.text),
+      ["«2ГИС»: 2 000 ₽ и 3 звонков за неделю."],
+    );
+    const warning = forecast.scenarios.flatMap((item) => item.warnings).join(" ");
+    assert.equal(warning.includes("Авито"), true);
+  });
+
   it("rejects a spend that is not a whole number of rubles", () => {
     assert.throws(
       () => buildLocalForecast({ ...optics, weekCount: { channel: "twogis", spendRub: 10.5 } }),

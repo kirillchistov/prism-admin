@@ -80,6 +80,8 @@ export interface LocalBrief {
   twogis?: TwogisPlace;
   /** Counted week. Not one of the six brief questions and not a monthly rate. */
   weekCount?: WeekCount;
+  /** Counted weeks, oldest first. A later record does not erase an earlier one. */
+  weekCounts?: readonly WeekCount[];
 }
 
 export interface CallRange {
@@ -117,5 +119,7 @@ export interface LocalForecast {
   horizonWeeks: number;
   outcome: "calls";
   scenarios: LocalScenario[];
+  /** First counted week, when one exists. The full list is `weekFacts`. */
   weekFact: WeekFact | null;
+  weekFacts: readonly WeekFact[];
 }

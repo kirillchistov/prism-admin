@@ -166,6 +166,11 @@ describe("landing and demo shell", () => {
     assert.equal(report.includes("Только «2ГИС»."), true);
     assert.equal(renderDocument("/sales").includes('aria-label="Проход"'), false);
     assert.equal(renderDocument("/").includes('aria-label="Проход"'), false);
+    const demo = renderDocument("/demo");
+    assert.equal(demo.includes('aria-label="Проход"'), true);
+    assert.equal(demo.includes('id="plan"'), true);
+    assert.equal(demo.includes('id="sheet"'), true);
+    assert.equal(demo.includes("Шесть ответов"), true);
     const own = renderDocument(
       "/dashboard",
       briefSource({
@@ -201,8 +206,27 @@ describe("landing and demo shell", () => {
     assert.equal(report.includes('name="weekSpendRub"'), true);
     assert.equal(report.includes('name="weekCalls"'), true);
     assert.equal(report.includes('name="weekSource"'), false);
-    assert.equal(report.includes('value="2000"'), true);
-    assert.equal(report.includes('value="3"'), true);
+    assert.equal(report.includes('value="2000"'), false);
+    assert.equal(report.includes('value="3"'), false);
+    const several = briefSource({
+      brief: {
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCounts: [
+          { channel: "twogis", spendRub: 2_000, calls: 3 },
+          { channel: "twogis", spendRub: 1_500, calls: 1 },
+        ],
+      },
+      scenarioId: "test_one_channel",
+      origin: "sample",
+    });
+    const listed = renderDocument("/dashboard", several);
+    assert.equal(listed.includes("2 000 ₽ и 3 звонков за неделю."), true);
+    assert.equal(listed.includes("1 500 ₽ и 1 звонков за неделю."), true);
+    assert.match(listed, /10 000 ₽/);
+    assert.match(listed, /6–34/);
+    assert.equal(renderDocument("/profile", several).includes("1 500 ₽ и 1 звонков"), true);
     assert.equal(renderDocument("/profile", source).includes("2 000 ₽ и 3 звонков"), true);
     assert.equal(renderDocument("/demo", source).includes("2 000 ₽ и 3 звонков"), true);
     assert.equal(renderDocument("/demo", source).includes("Шесть ответов"), true);

@@ -47,6 +47,28 @@ describe("demo screen", () => {
     assert.equal(copied.includes("2 000 ₽ и 3 звонков"), false);
   });
 
+  it("keeps every recorded week beside the plan", () => {
+    const html = renderPlan(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCounts: [
+          { channel: "twogis", spendRub: 2_000, calls: 3 },
+          { channel: "twogis", spendRub: 1_500, calls: 1 },
+        ],
+      }),
+      "test_one_channel",
+    );
+    assert.equal(html.includes("2 000 ₽ и 3 звонков за неделю."), true);
+    assert.equal(html.includes("1 500 ₽ и 1 звонков за неделю."), true);
+    assert.match(html, /10 000 ₽/);
+    assert.match(html, /6–34/);
+    const copied = html.split('class="plan-sheet"')[1] ?? "";
+    assert.equal(copied.includes("2 000"), false);
+    assert.equal(copied.includes("1 500"), false);
+  });
+
   it("plans only the chosen scenario", () => {
     const forecast = runBrief({ category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 });
     const html = renderPlan(forecast, "do_not_spend");

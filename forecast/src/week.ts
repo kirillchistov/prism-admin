@@ -1,43 +1,47 @@
 import { channelByKey, channelsFor } from "./channels.ts";
-import type { LocalBrief, WeekFact } from "./types.ts";
+import type { LocalBrief, WeekCount, WeekFact } from "./types.ts";
 import { CHANNEL_KEYS } from "./types.ts";
 import { formatRub } from "./twogis.ts";
 
+/** Oldest first. A list on the brief wins. A single `weekCount` is that same list of one. */
+export function weekRecords(brief: LocalBrief): readonly WeekCount[] {
+  if (brief.weekCounts && brief.weekCounts.length > 0) {
+    return brief.weekCounts;
+  }
+  return brief.weekCount ? [brief.weekCount] : [];
+}
+
 export function assertWeekCount(brief: LocalBrief): void {
-  const count = brief.weekCount;
-  if (!count) {
-    return;
-  }
-  if (count.channel !== undefined && !CHANNEL_KEYS.includes(count.channel)) {
-    throw new Error(`Неизвестный канал: ${String(count.channel)}`);
-  }
-  if (count.spendRub !== undefined && (!Number.isInteger(count.spendRub) || count.spendRub < 0)) {
-    throw new Error("Расход за неделю должен быть целым числом ≥ 0");
-  }
-  if (count.calls !== undefined && (!Number.isInteger(count.calls) || count.calls < 0)) {
-    throw new Error("Звонки за неделю должны быть целым числом ≥ 0");
+  for (const count of weekRecords(brief)) {
+    if (count.channel !== undefined && !CHANNEL_KEYS.includes(count.channel)) {
+      throw new Error(`Неизвестный канал: ${String(count.channel)}`);
+    }
+    if (count.spendRub !== undefined && (!Number.isInteger(count.spendRub) || count.spendRub < 0)) {
+      throw new Error("Расход за неделю должен быть целым числом ≥ 0");
+    }
+    if (count.calls !== undefined && (!Number.isInteger(count.calls) || count.calls < 0)) {
+      throw new Error("Звонки за неделю должны быть целым числом ≥ 0");
+    }
   }
 }
 
-export function weekWarning(brief: LocalBrief): string | null {
-  const channel = brief.weekCount?.channel;
-  if (!channel) {
-    return null;
-  }
+export function weekWarnings(brief: LocalBrief): string[] {
   const allowed = new Set(channelsFor(brief.category).map((item) => item.key));
-  if (allowed.has(channel)) {
-    return null;
+  const warnings: string[] = [];
+  for (const count of weekRecords(brief)) {
+    if (count.channel && !allowed.has(count.channel)) {
+      warnings.push(`Запись за неделю по каналу «${channelByKey(count.channel).name}» для этой категории не считается.`);
+    }
   }
-  return `Запись за неделю по каналу «${channelByKey(channel).name}» для этой категории не считается.`;
+  return warnings;
 }
 
 function callsText(calls: number): string {
   return `${calls} звонков`;
 }
 
-export function weekFactFrom(brief: LocalBrief): WeekFact | null {
-  const count = brief.weekCount;
-  if (!count || weekWarning(brief)) {
+function countFact(count: WeekCount, allowed: ReadonlySet<string>): WeekFact | null {
+  if (count.channel && !allowed.has(count.channel)) {
     return null;
   }
   const hasSpend = count.spendRub !== undefined;
@@ -65,4 +69,16 @@ export function weekFactFrom(brief: LocalBrief): WeekFact | null {
   }
 
   return { text, evidence: { kind: "fact", source: "brief" } };
+}
+
+export function weekFactsFrom(brief: LocalBrief): WeekFact[] {
+  const allowed = new Set(channelsFor(brief.category).map((item) => item.key));
+  return weekRecords(brief).flatMap((count) => {
+    const fact = countFact(count, allowed);
+    return fact ? [fact] : [];
+  });
+}
+
+export function weekFactFrom(brief: LocalBrief): WeekFact | null {
+  return weekFactsFrom(brief)[0] ?? null;
 }

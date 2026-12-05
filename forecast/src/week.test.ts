@@ -109,4 +109,75 @@ describe("recorded week", () => {
       /целым числом/,
     );
   });
+
+  it("reads each week against the ceiling and the range already on the scenario", () => {
+    const forecast = buildLocalForecast({
+      ...optics,
+      weekCounts: [
+        { channel: "twogis", spendRub: 2_000, calls: 3 },
+        { channel: "twogis", spendRub: 10_000, calls: 10 },
+        { channel: "twogis", spendRub: 12_000, calls: 40 },
+      ],
+    });
+    const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.lossCeilingRub, 10_000);
+    assert.equal(test?.unspentRub, 90_000);
+    assert.equal(test?.calls?.low, 6);
+    assert.equal(test?.calls?.high, 34);
+    assert.deepEqual(
+      test?.weekReadings.map((reading) => reading.text),
+      [
+        "2 000 ₽ в пределах потолка 10 000 ₽. 3 звонков ниже диапазона 6–34.",
+        "10 000 ₽ в пределах потолка 10 000 ₽. 10 звонков внутри диапазона 6–34.",
+        "12 000 ₽ выше потолка 10 000 ₽. 40 звонков выше диапазона 6–34.",
+      ],
+    );
+    assert.equal(test?.weekReadings.every((reading) => reading.evidence.kind === "rule"), true);
+    assert.equal(test?.weekReadings.some((reading) => reading.text.includes("3 500")), false);
+    const quiet = forecast.scenarios.find((item) => item.id === "do_not_spend");
+    assert.equal(quiet?.lossCeilingRub, 0);
+    assert.equal(quiet?.weekReadings[0]?.text.includes("выше потолка 0 ₽"), true);
+    assert.equal(quiet?.weekReadings[0]?.text.includes("Диапазона для сравнения нет."), true);
+  });
+
+  it("reads a cabinet week without a call range and leaves the term price on the scenario", () => {
+    const forecast = buildLocalForecast({
+      category: "clinic",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      mapsCabinet: { priceRub: 11_400, termDays: 90 },
+      weekCount: { calls: 2 },
+    });
+    const cabinet = forecast.scenarios.find((item) => item.id === "maps_cabinet");
+    assert.equal(cabinet?.calls, null);
+    assert.equal(cabinet?.lossCeilingRub, 11_400);
+    assert.equal(cabinet?.unspentRub, 100_000);
+    assert.deepEqual(
+      cabinet?.weekReadings.map((reading) => reading.text),
+      ["Диапазона для сравнения нет."],
+    );
+    assert.equal(cabinet?.weekReadings[0]?.spendRub, undefined);
+    assert.equal(cabinet?.weekReadings[0]?.text.includes("11 400"), false);
+  });
+
+  it("does not read a channel the category does not use", () => {
+    const forecast = buildLocalForecast({
+      ...optics,
+      weekCounts: [
+        { channel: "twogis", spendRub: 2_000, calls: 3 },
+        { channel: "avito", spendRub: 1_000, calls: 1 },
+      ],
+    });
+    const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.weekReadings.length, 1);
+    assert.equal(test?.weekReadings[0]?.text.includes("1 000"), false);
+  });
+
+  it("leaves the spend clause out when the spend field is empty", () => {
+    const forecast = buildLocalForecast({ ...optics, weekCount: { channel: "twogis", calls: 3 } });
+    const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.weekReadings[0]?.spendRub, undefined);
+    assert.equal(test?.weekReadings[0]?.text.includes("0 ₽"), false);
+    assert.equal(test?.weekReadings[0]?.text, "3 звонков ниже диапазона 6–34.");
+  });
 });

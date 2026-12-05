@@ -400,7 +400,8 @@ function sales(view: ScreenView): string {
     <section class="kpis">
       ${dashCard("hint-loss", "Потолок потерь", formatRub(view.scenario.lossCeilingRub), "сумма, которую сценарий может потерять", detail)}
       ${dashCard("hint-remain", "Остаётся", formatRub(view.scenario.unspentRub), "остаток месяца после суммы сценария", detail)}
-    </section></div>`;
+    </section>
+    <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Расход записи стоит рядом с потолком сценария.</p></div></div>${readingBlock(view, "spend")}</section></div>`;
 }
 
 function leads(view: ScreenView): string {
@@ -411,7 +412,8 @@ function leads(view: ScreenView): string {
     ${screenHead("Лиды", `Лид сценария «${escapeHtml(view.scenario.title)}» — звонок.`, "hint-leads", body)}
     <section class="kpis">
       ${dashCard("hint-lead-calls", "Звонки", callFigure(view), calls ? "диапазон, который сценарий считает лидами" : "у сценария нет диапазона звонков", body)}
-    </section></div>`;
+    </section>
+    <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Число звонков стоит рядом с диапазоном сценария.</p></div></div>${readingBlock(view, "calls")}</section></div>`;
 }
 
 function traffic(view: ScreenView): string {
@@ -434,6 +436,29 @@ function weekFactNote(forecast: LocalForecast): string {
   return forecast.weekFacts
     .map((fact) => `<p class="week-fact">${tag("факт", "fact")} ${escapeHtml(fact.text)}</p>`)
     .join("");
+}
+
+function readingBlock(view: ScreenView, part: "spend" | "calls"): string {
+  const rows = view.forecast.weekFacts.flatMap((fact, index) => {
+    const reading = view.scenario.weekReadings[index];
+    if (!reading) {
+      return [];
+    }
+    if (part === "spend" && reading.spendRub === undefined) {
+      return [];
+    }
+    if (part === "calls" && reading.calls === undefined) {
+      return [];
+    }
+    return [
+      `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(fact.text)}</p><p class="week-beside">${tag("правило, не замер", "rule")} ${escapeHtml(reading.text)}</p>`,
+    ];
+  });
+  if (rows.length === 0) {
+    const empty = part === "spend" ? "Расход за неделю не записан." : "Число звонков за неделю не записано.";
+    return `<p class="subhead">${empty}</p>`;
+  }
+  return rows.join("");
 }
 
 function weekForm(view: ScreenView): string {
@@ -489,6 +514,19 @@ function content(view: ScreenView): string {
     <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений этот экран не готовит.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section></div>`;
 }
 
+function profileRecords(view: ScreenView): string {
+  if (view.forecast.weekFacts.length === 0) {
+    return "не записана";
+  }
+  return view.forecast.weekFacts
+    .map((fact, index) => {
+      const reading = view.scenario.weekReadings[index];
+      const rule = reading ? `<br>${tag("правило, не замер", "rule")} ${escapeHtml(reading.text)}` : "";
+      return `${escapeHtml(fact.text)}${rule}`;
+    })
+    .join("<br>");
+}
+
 function profile(view: ScreenView): string {
   const brief = view.source.brief;
   const place = brief.twogis ? `Москва, группа ${brief.twogis.priceGroup}` : "Город и группа не заданы";
@@ -504,7 +542,7 @@ function profile(view: ScreenView): string {
         <div><dt>Сценарий</dt><dd>${escapeHtml(view.scenario.title)}</dd></div>
         <div><dt>Сумма сценария</dt><dd>${escapeHtml(formatRub(view.scenario.spendRub))}</dd></div>
         <div><dt>Звонки</dt><dd>${escapeHtml(calls)}</dd></div>
-        <div><dt>Запись за неделю</dt><dd>${view.forecast.weekFacts.length > 0 ? view.forecast.weekFacts.map((fact) => escapeHtml(fact.text)).join("<br>") : "не записана"}</dd></div>
+        <div><dt>Запись за неделю</dt><dd>${profileRecords(view)}</dd></div>
       </dl>
       <a class="btn" href="${appHref("/demo")}">Открыть бриф</a>
     </section></div>`;

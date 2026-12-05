@@ -64,9 +64,13 @@ describe("demo screen", () => {
     assert.equal(html.includes("1 500 ₽ и 1 звонков за неделю."), true);
     assert.match(html, /10 000 ₽/);
     assert.match(html, /6–34/);
+    assert.equal(html.includes("2 000 ₽ в пределах потолка 10 000 ₽. 3 звонков ниже диапазона 6–34."), true);
+    assert.equal(html.includes("1 500 ₽ в пределах потолка 10 000 ₽. 1 звонков ниже диапазона 6–34."), true);
+    assert.equal(html.includes("3 500"), false);
     const copied = html.split('class="plan-sheet"')[1] ?? "";
     assert.equal(copied.includes("2 000"), false);
     assert.equal(copied.includes("1 500"), false);
+    assert.equal(copied.includes("в пределах потолка"), false);
   });
 
   it("plans only the chosen scenario", () => {

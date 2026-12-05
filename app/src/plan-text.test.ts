@@ -49,6 +49,8 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("10 000 ₽"), true);
     assert.equal(text.includes("2 000"), false);
     assert.equal(text.includes("1 500"), false);
+    assert.equal(text.includes("в пределах потолка"), false);
+    assert.equal(text.includes("ниже диапазона"), false);
   });
 
   it("does not name a channel when the choice is not to advertise", () => {

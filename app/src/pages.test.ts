@@ -226,10 +226,59 @@ describe("landing and demo shell", () => {
     assert.equal(listed.includes("1 500 ₽ и 1 звонков за неделю."), true);
     assert.match(listed, /10 000 ₽/);
     assert.match(listed, /6–34/);
-    assert.equal(renderDocument("/profile", several).includes("1 500 ₽ и 1 звонков"), true);
+    const profile = renderDocument("/profile", several);
+    assert.equal(profile.includes("1 500 ₽ и 1 звонков"), true);
+    assert.equal(profile.includes("1 500 ₽ в пределах потолка 10 000 ₽. 1 звонков ниже диапазона 6–34."), true);
     assert.equal(renderDocument("/profile", source).includes("2 000 ₽ и 3 звонков"), true);
+    const sales = renderDocument("/sales", several);
+    assert.equal(sales.includes(">10 000 ₽<"), true);
+    assert.equal(sales.includes(">90 000 ₽<"), true);
+    assert.equal(sales.includes("2 000 ₽ в пределах потолка 10 000 ₽."), true);
+    assert.equal(sales.includes("1 500 ₽ в пределах потолка 10 000 ₽."), true);
+    assert.equal(sales.includes("3 500"), false);
+    const leads = renderDocument("/leads", several);
+    assert.equal(leads.includes(">6–34<"), true);
+    assert.equal(leads.includes("3 звонков ниже диапазона 6–34."), true);
+    assert.equal(leads.includes("1 звонков ниже диапазона 6–34."), true);
+    assert.equal(renderDocument("/traffic", several).includes("ниже диапазона"), false);
+    assert.equal(renderDocument("/competitors", several).includes("ниже диапазона"), false);
+    assert.equal(renderDocument("/content", several).includes("ниже диапазона"), false);
     assert.equal(renderDocument("/demo", source).includes("2 000 ₽ и 3 звонков"), true);
     assert.equal(renderDocument("/demo", source).includes("Шесть ответов"), true);
+  });
+
+  it("keeps the ceiling and the missing call range when the scenario does not forecast calls", () => {
+    const quiet = briefSource({
+      brief: { category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8, weekCount: { calls: 4 } },
+      scenarioId: "do_not_spend",
+    });
+    const sales = renderDocument("/sales", quiet);
+    assert.equal(sales.includes(">0 ₽<"), true);
+    assert.equal(sales.includes("Расход за неделю не записан."), true);
+    assert.equal(sales.includes("4 звонков"), false);
+    const leads = renderDocument("/leads", quiet);
+    assert.equal(leads.includes("Звонки по этому сценарию не считаются."), true);
+    assert.equal(leads.includes("Диапазона для сравнения нет."), true);
+    assert.equal(leads.includes(">без диапазона<"), true);
+
+    const cabinet = briefSource({
+      brief: {
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        mapsCabinet: { priceRub: 11_400, termDays: 90 },
+        weekCount: { calls: 2 },
+      },
+      scenarioId: "maps_cabinet",
+    });
+    const cabinetLeads = renderDocument("/leads", cabinet);
+    assert.equal(cabinetLeads.includes("Диапазона для сравнения нет."), true);
+    assert.equal(cabinetLeads.includes(">без диапазона<"), true);
+    assert.equal(cabinetLeads.includes("11 400"), false);
+    const cabinetSales = renderDocument("/sales", cabinet);
+    assert.equal(cabinetSales.includes(">11 400 ₽<"), true);
+    assert.equal(cabinetSales.includes(">100 000 ₽<"), true);
+    assert.equal(cabinetSales.includes("Расход за неделю не записан."), true);
   });
 
   it("opens every former section", () => {

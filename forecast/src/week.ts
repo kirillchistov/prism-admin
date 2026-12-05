@@ -1,5 +1,5 @@
 import { channelByKey, channelsFor } from "./channels.ts";
-import type { LocalBrief, WeekCount, WeekFact } from "./types.ts";
+import type { LocalBrief, LocalScenario, WeekCount, WeekFact, WeekReading } from "./types.ts";
 import { CHANNEL_KEYS } from "./types.ts";
 import { formatRub } from "./twogis.ts";
 
@@ -81,4 +81,61 @@ export function weekFactsFrom(brief: LocalBrief): WeekFact[] {
 
 export function weekFactFrom(brief: LocalBrief): WeekFact | null {
   return weekFactsFrom(brief)[0] ?? null;
+}
+
+const READING_REASON = "Запись читается относительно потолка и диапазона этого сценария. Потолок и диапазон не меняются.";
+
+function shownRange(low: number, high: number): string {
+  return low === high ? String(low) : `${low}–${high}`;
+}
+
+function spendClause(spendRub: number, ceilingRub: number): string {
+  const spend = formatRub(spendRub);
+  const ceiling = formatRub(ceilingRub);
+  if (spendRub > ceilingRub) {
+    return `${spend} выше потолка ${ceiling}.`;
+  }
+  return `${spend} в пределах потолка ${ceiling}.`;
+}
+
+function callsClause(calls: number, scenario: Pick<LocalScenario, "calls">): string {
+  const range = scenario.calls;
+  if (!range) {
+    return "Диапазона для сравнения нет.";
+  }
+  const shown = shownRange(range.low, range.high);
+  if (calls < range.low) {
+    return `${calls} звонков ниже диапазона ${shown}.`;
+  }
+  if (calls > range.high) {
+    return `${calls} звонков выше диапазона ${shown}.`;
+  }
+  return `${calls} звонков внутри диапазона ${shown}.`;
+}
+
+export function weekReadings(brief: LocalBrief, scenario: Pick<LocalScenario, "lossCeilingRub" | "calls">): WeekReading[] {
+  const allowed = new Set(channelsFor(brief.category).map((item) => item.key));
+  const readings: WeekReading[] = [];
+  for (const count of weekRecords(brief)) {
+    if (count.channel && !allowed.has(count.channel)) {
+      continue;
+    }
+    const parts: string[] = [];
+    if (count.spendRub !== undefined) {
+      parts.push(spendClause(count.spendRub, scenario.lossCeilingRub));
+    }
+    if (count.calls !== undefined) {
+      parts.push(callsClause(count.calls, scenario));
+    }
+    if (parts.length === 0) {
+      continue;
+    }
+    readings.push({
+      text: parts.join(" "),
+      ...(count.spendRub !== undefined ? { spendRub: count.spendRub } : {}),
+      ...(count.calls !== undefined ? { calls: count.calls } : {}),
+      evidence: { kind: "rule", reason: READING_REASON },
+    });
+  }
+  return readings;
 }

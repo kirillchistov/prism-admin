@@ -38,12 +38,19 @@ export function renderForecast(forecast: LocalForecast, selectedId: ScenarioId |
   return `${intro}${cards}`;
 }
 
-function recordedBeside(forecast: LocalForecast): string {
+function recordedBeside(forecast: LocalForecast, scenarioId: ScenarioId): string {
   if (forecast.weekFacts.length === 0) {
     return `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Запись за неделю вносится на листе и появляется здесь.</p>`;
   }
+  const readings = forecast.scenarios.find((item) => item.id === scenarioId)?.weekReadings ?? [];
   const facts = forecast.weekFacts
-    .map((fact) => `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(fact.text)}</p>`)
+    .map((fact, index) => {
+      const reading = readings[index];
+      const rule = reading
+        ? `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> ${escapeHtml(reading.text)}</p>`
+        : "";
+      return `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(fact.text)}</p>${rule}`;
+    })
     .join("");
   return `${facts}<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Потолок и диапазон остаются в неделях выше.</p>`;
 }
@@ -61,5 +68,5 @@ export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): str
     .map((week) => `<li>Неделя ${week.week}. ${escapeHtml(week.text)}</li>`)
     .join("");
   const plain = escapeHtml(planPlainText(forecast, scenarioId));
-  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${recordedBeside(forecast)}<pre class="plan-sheet">${plain}</pre></div>`;
+  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${recordedBeside(forecast, scenarioId)}<pre class="plan-sheet">${plain}</pre></div>`;
 }

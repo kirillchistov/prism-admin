@@ -61,6 +61,16 @@ export interface WeekFact {
   evidence: { kind: "fact"; source: "brief" };
 }
 
+/** Places one counted week against the ceiling and the call range that scenario already shows. */
+export interface WeekReading {
+  text: string;
+  /** Present when the owner named a spend. Omitted when that field was empty. */
+  spendRub?: number;
+  /** Present when the owner named a call count. Omitted when that field was empty. */
+  calls?: number;
+  evidence: { kind: "rule"; reason: string };
+}
+
 export const MAPS_TERM_DAYS = [90, 180, 360] as const;
 export type MapsTermDays = (typeof MAPS_TERM_DAYS)[number];
 
@@ -112,6 +122,8 @@ export interface LocalScenario {
   calls: CallRange | null;
   lines: ScenarioLine[];
   warnings: string[];
+  /** One line per counted week, in the same order as `weekFacts`. */
+  weekReadings: readonly WeekReading[];
 }
 
 export interface LocalForecast {

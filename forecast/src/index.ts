@@ -13,7 +13,7 @@ export { planFor } from "./plan.ts";
 export { buildLocalForecast, callsFromSpend, channelKeysFor } from "./scenarios.ts";
 export { SOURCES, sourceById } from "./sources.ts";
 export { formatRub, lightMediaMoscowRub, TWOGIS_LIGHT_MEDIA_MOSCOW_KOPECKS } from "./twogis.ts";
-export { weekFactFrom, weekFactsFrom, weekRecords } from "./week.ts";
+export { weekFactFrom, weekFactsFrom, weekReadings, weekRecords } from "./week.ts";
 export type { TwogisCity, TwogisPlace, TwogisPriceGroup } from "./twogis.ts";
 export type { MeasureLine, MeasureSheet } from "./measure.ts";
 export type { ActionPlan, WeekAction } from "./plan.ts";
@@ -37,4 +37,5 @@ export type {
   ScenarioLine,
   WeekCount,
   WeekFact,
+  WeekReading,
 } from "./types.ts";

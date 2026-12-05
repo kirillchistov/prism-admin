@@ -20,7 +20,7 @@ import type {
 } from "./types.ts";
 import { CHANNEL_KEYS, LOCAL_CATEGORIES, MAPS_TERM_DAYS } from "./types.ts";
 import { formatRub, lightMediaMoscowRub, TWOGIS_CITIES, TWOGIS_PRICE_GROUPS, TWOGIS_ROW_EVIDENCE, twogisRowNote } from "./twogis.ts";
-import { assertWeekCount, weekFactsFrom, weekWarnings } from "./week.ts";
+import { assertWeekCount, weekFactsFrom, weekReadings, weekWarnings } from "./week.ts";
 
 function evidenceTag(evidence: Evidence): string {
   switch (evidence.kind) {
@@ -178,11 +178,17 @@ function lowestReadable(channels: readonly ChannelDefinition[], brief: LocalBrie
   return [...channels].sort((left, right) => spendFor(left, brief) - spendFor(right, brief))[0];
 }
 
+type ScenarioDraft = Omit<LocalScenario, "weekReadings">;
+
+function withReadings(brief: LocalBrief, scenario: ScenarioDraft): LocalScenario {
+  return { ...scenario, weekReadings: weekReadings(brief, scenario) };
+}
+
 function doNotSpend(
   brief: LocalBrief,
   eligible: readonly ChannelDefinition[],
   warnings: readonly string[],
-): LocalScenario {
+): ScenarioDraft {
   const cheapest = lowestReadable(eligible, brief);
   const floorWarning = cheapest
     ? cheapest.key === "twogis" && brief.twogis
@@ -208,7 +214,7 @@ function holdFacts(brief: LocalBrief): CurrentChannelFact[] {
   return (brief.currentChannels ?? []).filter((fact) => fact.monthlySpendRub > 0 && allowed.has(fact.channel));
 }
 
-function buildHold(brief: LocalBrief, budgetRub: number, warnings: readonly string[]): LocalScenario | null {
+function buildHold(brief: LocalBrief, budgetRub: number, warnings: readonly string[]): ScenarioDraft | null {
   const facts = holdFacts(brief);
   if (facts.length === 0) {
     return null;
@@ -262,7 +268,7 @@ function buildHold(brief: LocalBrief, budgetRub: number, warnings: readonly stri
   };
 }
 
-function buildMapsCabinet(brief: LocalBrief, warnings: readonly string[]): LocalScenario | null {
+function buildMapsCabinet(brief: LocalBrief, warnings: readonly string[]): ScenarioDraft | null {
   const quote = brief.mapsCabinet;
   if (!quote) {
     return null;
@@ -304,7 +310,7 @@ function buildTest(
   brief: LocalBrief,
   eligible: readonly ChannelDefinition[],
   warnings: readonly string[],
-): LocalScenario | null {
+): ScenarioDraft | null {
   const budgetRub = brief.monthlyBudgetRub;
   const affordable = eligible.filter((channel) => spendFor(channel, brief) <= budgetRub);
   const channel = lowestReadable(affordable, brief);
@@ -367,18 +373,18 @@ export function buildLocalForecast(brief: LocalBrief): LocalForecast {
   const warnings = sharedWarnings(brief, eligibilityWeeks);
   const eligible = channelsFor(brief.category).filter((channel) => testable(channel, eligibilityWeeks));
 
-  const scenarios: LocalScenario[] = [doNotSpend(brief, eligible, warnings)];
+  const scenarios: LocalScenario[] = [withReadings(brief, doNotSpend(brief, eligible, warnings))];
   const hold = buildHold(brief, budgetRub, warnings);
   if (hold) {
-    scenarios.push(hold);
+    scenarios.push(withReadings(brief, hold));
   }
   const test = buildTest(brief, eligible, warnings);
   if (test) {
-    scenarios.push(test);
+    scenarios.push(withReadings(brief, test));
   }
   const mapsCabinet = buildMapsCabinet(brief, warnings);
   if (mapsCabinet) {
-    scenarios.push(mapsCabinet);
+    scenarios.push(withReadings(brief, mapsCabinet));
   }
 
   const weekFacts = weekFactsFrom(brief);

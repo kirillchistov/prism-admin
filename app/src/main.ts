@@ -1,4 +1,4 @@
-import { runBrief, weekRecords } from "../../forecast/src/index.ts";
+import { runBrief, weekRecords, withoutLastWeek } from "../../forecast/src/index.ts";
 import type { LocalCategory, LocalForecast, ScenarioId } from "../../forecast/src/index.ts";
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
@@ -163,6 +163,14 @@ function bindWeek(): void {
   if (!form) {
     return;
   }
+  form.querySelector("[data-drop-week]")?.addEventListener("click", () => {
+    const source = readSource();
+    const brief = withoutLastWeek(source.brief);
+    runBrief(brief);
+    writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
+    history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
+    paint();
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const error = document.querySelector("#week-error");
@@ -175,6 +183,7 @@ function bindWeek(): void {
         channel: String(data.get("weekChannel") ?? ""),
         spend: String(data.get("weekSpendRub") ?? ""),
         calls: String(data.get("weekCalls") ?? ""),
+        planWeek: String(data.get("planWeek") ?? ""),
       });
       const source = readSource();
       const brief = { ...source.brief };

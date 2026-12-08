@@ -89,6 +89,19 @@ describe("brief form", () => {
       spendRub: 2000,
     });
     assert.throws(() => weekCountFromFields({ channel: "twogis", spend: "10.5", calls: "" }), /целое число/);
+    assert.deepEqual(weekCountFromFields({ channel: "twogis", spend: "1500", calls: "1", planWeek: "" }), {
+      channel: "twogis",
+      spendRub: 1500,
+      calls: 1,
+    });
+    assert.deepEqual(weekCountFromFields({ channel: "twogis", spend: "1500", calls: "1", planWeek: "2" }), {
+      channel: "twogis",
+      spendRub: 1500,
+      calls: 1,
+      planWeek: 2,
+    });
+    assert.equal(weekCountFromFields({ channel: "twogis", spend: "", calls: "", planWeek: "2" }), undefined);
+    assert.throws(() => weekCountFromFields({ channel: "twogis", spend: "1", calls: "", planWeek: "0" }), /от 1/);
   });
 
   it("offers Avito only for autoservice", () => {

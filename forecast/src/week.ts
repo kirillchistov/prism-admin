@@ -22,6 +22,9 @@ export function assertWeekCount(brief: LocalBrief): void {
     if (count.calls !== undefined && (!Number.isInteger(count.calls) || count.calls < 0)) {
       throw new Error("Звонки за неделю должны быть целым числом ≥ 0");
     }
+    if (count.planWeek !== undefined && (!Number.isInteger(count.planWeek) || count.planWeek < 1)) {
+      throw new Error("Неделя плана — целое число от 1");
+    }
   }
 }
 
@@ -68,7 +71,20 @@ function countFact(count: WeekCount, allowed: ReadonlySet<string>): WeekFact | n
     text = `${spendText} за неделю. Площадка не названа.`;
   }
 
-  return { text, evidence: { kind: "fact", source: "brief" } };
+  const named = count.planWeek ? `Неделя ${count.planWeek}. ${text}` : text;
+  return { text: named, evidence: { kind: "fact", source: "brief" } };
+}
+
+export function withoutLastWeek(brief: LocalBrief): LocalBrief {
+  const rest = weekRecords(brief).slice(0, -1);
+  const next: LocalBrief = { ...brief };
+  delete next.weekCount;
+  if (rest.length > 0) {
+    next.weekCounts = rest;
+  } else {
+    delete next.weekCounts;
+  }
+  return next;
 }
 
 export function weekFactsFrom(brief: LocalBrief): WeekFact[] {

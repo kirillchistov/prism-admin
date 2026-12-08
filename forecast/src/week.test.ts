@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { buildLocalForecast } from "./scenarios.ts";
+import { withoutLastWeek } from "./week.ts";
 
 const optics = { category: "optics" as const, monthlyBudgetRub: 100_000, horizonWeeks: 8 };
 
@@ -171,6 +172,55 @@ describe("recorded week", () => {
     const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
     assert.equal(test?.weekReadings.length, 1);
     assert.equal(test?.weekReadings[0]?.text.includes("1 000"), false);
+  });
+
+  it("names a plan week without moving the ceiling or the range", () => {
+    const forecast = buildLocalForecast({
+      ...optics,
+      weekCounts: [
+        { channel: "twogis", spendRub: 2_000, calls: 3 },
+        { channel: "twogis", spendRub: 1_500, calls: 1, planWeek: 2 },
+      ],
+    });
+    const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.lossCeilingRub, 10_000);
+    assert.equal(test?.calls?.low, 6);
+    assert.equal(test?.calls?.high, 34);
+    assert.deepEqual(
+      forecast.weekFacts.map((fact) => fact.text),
+      [
+        "«2ГИС»: 2 000 ₽ и 3 звонков за неделю.",
+        "Неделя 2. «2ГИС»: 1 500 ₽ и 1 звонков за неделю.",
+      ],
+    );
+    assert.equal(test?.weekReadings[1]?.text, "1 500 ₽ в пределах потолка 10 000 ₽. 1 звонков ниже диапазона 6–34.");
+    assert.throws(
+      () => buildLocalForecast({ ...optics, weekCount: { channel: "twogis", spendRub: 1, planWeek: 0 } }),
+      /от 1/,
+    );
+  });
+
+  it("drops the latest week and leaves the earlier one", () => {
+    const brief = {
+      ...optics,
+      weekCounts: [
+        { channel: "twogis" as const, spendRub: 2_000, calls: 3 },
+        { channel: "twogis" as const, spendRub: 1_500, calls: 1, planWeek: 2 },
+      ],
+    };
+    const once = withoutLastWeek(brief);
+    const forecast = buildLocalForecast(once);
+    assert.deepEqual(
+      forecast.weekFacts.map((fact) => fact.text),
+      ["«2ГИС»: 2 000 ₽ и 3 звонков за неделю."],
+    );
+    assert.equal(forecast.scenarios.find((item) => item.id === "test_one_channel")?.lossCeilingRub, 10_000);
+    const none = buildLocalForecast(withoutLastWeek(once));
+    assert.equal(none.weekFacts.length, 0);
+    assert.equal(none.scenarios.find((item) => item.id === "test_one_channel")?.spendRub, 10_000);
+    const single = withoutLastWeek({ ...optics, weekCount: { channel: "twogis", spendRub: 2_000, calls: 3 } });
+    assert.equal(single.weekCount, undefined);
+    assert.equal(buildLocalForecast(single).weekFacts.length, 0);
   });
 
   it("leaves the spend clause out when the spend field is empty", () => {

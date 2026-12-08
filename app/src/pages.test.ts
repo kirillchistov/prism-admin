@@ -205,9 +205,14 @@ describe("landing and demo shell", () => {
     const report = renderDocument("/report", source);
     assert.equal(report.includes('name="weekSpendRub"'), true);
     assert.equal(report.includes('name="weekCalls"'), true);
+    assert.equal(report.includes('name="planWeek"'), true);
+    assert.equal(report.includes("Не названа"), true);
+    assert.equal(report.includes('value="4"'), true);
+    assert.equal(report.includes("data-drop-week"), true);
+    assert.equal(renderDocument("/report").includes("data-drop-week"), false);
     assert.equal(report.includes('name="weekSource"'), false);
-    assert.equal(report.includes('value="2000"'), false);
-    assert.equal(report.includes('value="3"'), false);
+    assert.equal(report.includes('name="weekSpendRub" value="2000"'), false);
+    assert.equal(report.includes('name="weekCalls" value="3"'), false);
     const several = briefSource({
       brief: {
         category: "optics",

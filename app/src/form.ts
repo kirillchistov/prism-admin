@@ -72,13 +72,22 @@ export function briefFromForm(values: BriefFormValues): LocalBrief {
   return brief;
 }
 
-/** Blank spend and blank calls stay blank. A typed zero is a fact. The call source is not a field. */
-export function weekCountFromFields(fields: { channel: string; spend: string; calls: string }): WeekCount | undefined {
+/** Blank spend and blank calls stay blank. A typed zero is a fact. The call source is not a field. A blank plan week stays unnamed. */
+export function weekCountFromFields(fields: {
+  channel: string;
+  spend: string;
+  calls: string;
+  planWeek?: string;
+}): WeekCount | undefined {
   const channel = fields.channel.trim();
   const spend = fields.spend.trim();
   const calls = fields.calls.trim();
+  const planWeek = (fields.planWeek ?? "").trim();
   if (spend === "" && calls === "") {
     return undefined;
+  }
+  if (planWeek !== "" && !/^[1-9]\d*$/.test(planWeek)) {
+    throw new Error("Неделя плана — целое число от 1.");
   }
   if (spend !== "" && !/^\d+$/.test(spend)) {
     throw new Error("Расход за неделю — целое число рублей.");
@@ -95,6 +104,9 @@ export function weekCountFromFields(fields: { channel: string; spend: string; ca
   }
   if (calls !== "") {
     count.calls = Number(calls);
+  }
+  if (planWeek !== "") {
+    count.planWeek = Number(planWeek);
   }
   return count;
 }

@@ -51,6 +51,17 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("1 500"), false);
     assert.equal(text.includes("в пределах потолка"), false);
     assert.equal(text.includes("ниже диапазона"), false);
+    const named = planPlainText(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCount: { channel: "twogis", spendRub: 1_500, calls: 1, planWeek: 2 },
+      }),
+      "test_one_channel",
+    );
+    assert.equal(named.includes("Неделя 2. «2ГИС»"), false);
+    assert.equal(named.includes("1 500"), false);
   });
 
   it("does not name a channel when the choice is not to advertise", () => {

@@ -54,6 +54,8 @@ export interface WeekCount {
   spendRub?: number;
   /** Whole calls for that week. Omit when the owner left the field empty. Zero is a fact. */
   calls?: number;
+  /** Plan week the owner named. Omit when they left the choice blank. It does not change the ceiling or the range. */
+  planWeek?: number;
 }
 
 export interface WeekFact {

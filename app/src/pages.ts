@@ -475,7 +475,15 @@ function weekForm(view: ScreenView): string {
   const spend = asksSpend
     ? `<label>Расход за неделю, ₽<input name="weekSpendRub" type="number" min="0" step="1" /></label>`
     : "";
-  return `<form id="week-count" class="week-form">${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label><button class="btn" type="submit">Записать в бриф</button><p id="week-error" role="alert"></p></form>`;
+  const weeks = planFor(view.forecast, view.scenario.id).weeks
+    .map((week) => `<option value="${week.week}">${week.week}</option>`)
+    .join("");
+  const named = `<label>Неделя плана<select name="planWeek"><option value="">Не названа</option>${weeks}</select></label>`;
+  const drop =
+    weekRecords(view.source.brief).length > 0
+      ? `<button type="button" class="btn btn-ghost" data-drop-week>Убрать последнюю запись</button>`
+      : "";
+  return `<form id="week-count" class="week-form">${named}${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label><button class="btn" type="submit">Записать в бриф</button>${drop}<p id="week-error" role="alert"></p></form>`;
 }
 
 function report(view: ScreenView): string {

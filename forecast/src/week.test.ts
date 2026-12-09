@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { buildLocalForecast } from "./scenarios.ts";
-import { withoutLastWeek } from "./week.ts";
+import { withoutLastWeek, withoutWeek } from "./week.ts";
 
 const optics = { category: "optics" as const, monthlyBudgetRub: 100_000, horizonWeeks: 8 };
 
@@ -221,6 +221,26 @@ describe("recorded week", () => {
     const single = withoutLastWeek({ ...optics, weekCount: { channel: "twogis", spendRub: 2_000, calls: 3 } });
     assert.equal(single.weekCount, undefined);
     assert.equal(buildLocalForecast(single).weekFacts.length, 0);
+  });
+
+  it("drops an earlier week and leaves the later one on its plan week", () => {
+    const brief = {
+      ...optics,
+      weekCounts: [
+        { channel: "twogis" as const, spendRub: 2_000, calls: 3 },
+        { channel: "twogis" as const, spendRub: 1_500, calls: 1, planWeek: 2 },
+      ],
+    };
+    const kept = buildLocalForecast(withoutWeek(brief, 0));
+    assert.deepEqual(
+      kept.weekFacts.map((fact) => fact.text),
+      ["Неделя 2. «2ГИС»: 1 500 ₽ и 1 звонков за неделю."],
+    );
+    assert.equal(kept.weekFacts[0]?.planWeek, 2);
+    assert.equal(kept.weekFacts[0]?.recordIndex, 0);
+    assert.equal(kept.scenarios.find((item) => item.id === "test_one_channel")?.lossCeilingRub, 10_000);
+    assert.equal(kept.scenarios.find((item) => item.id === "test_one_channel")?.calls?.high, 34);
+    assert.equal(buildLocalForecast(withoutWeek(brief, 4)).weekFacts.length, 2);
   });
 
   it("leaves the spend clause out when the spend field is empty", () => {

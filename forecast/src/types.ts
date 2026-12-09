@@ -60,6 +60,10 @@ export interface WeekCount {
 
 export interface WeekFact {
   text: string;
+  /** Index in the brief's week list. A later record keeps its own index when an earlier one is removed. */
+  recordIndex: number;
+  /** Plan week the owner named. Omitted when they left the choice blank. */
+  planWeek?: number;
   evidence: { kind: "fact"; source: "brief" };
 }
 

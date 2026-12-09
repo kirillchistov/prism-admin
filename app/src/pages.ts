@@ -479,11 +479,7 @@ function weekForm(view: ScreenView): string {
     .map((week) => `<option value="${week.week}">${week.week}</option>`)
     .join("");
   const named = `<label>Неделя плана<select name="planWeek"><option value="">Не названа</option>${weeks}</select></label>`;
-  const drop =
-    weekRecords(view.source.brief).length > 0
-      ? `<button type="button" class="btn btn-ghost" data-drop-week>Убрать последнюю запись</button>`
-      : "";
-  return `<form id="week-count" class="week-form">${named}${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label><button class="btn" type="submit">Записать в бриф</button>${drop}<p id="week-error" role="alert"></p></form>`;
+  return `<form id="week-count" class="week-form">${named}${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label><button class="btn" type="submit">Записать в бриф</button><p id="week-error" role="alert"></p></form>`;
 }
 
 function report(view: ScreenView): string {

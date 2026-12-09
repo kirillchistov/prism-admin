@@ -86,6 +86,36 @@ describe("demo screen", () => {
     assert.equal(copied.includes("в пределах потолка"), false);
   });
 
+  it("puts a named record inside that plan week and leaves an unnamed one under the list", () => {
+    const html = renderPlan(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCounts: [
+          { channel: "twogis", spendRub: 2_000, calls: 3 },
+          { channel: "twogis", spendRub: 1_500, calls: 1, planWeek: 2 },
+          { channel: "twogis", spendRub: 500, calls: 1, planWeek: 9 },
+        ],
+      }),
+      "test_one_channel",
+    );
+    const items = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((match) => match[1] ?? "");
+    assert.equal(items.length, 4);
+    assert.equal(items[0]?.includes("Запустить только"), true);
+    assert.equal(items[0]?.includes("2 000"), false);
+    assert.equal(items[1]?.includes("Записывать фактические звонки"), true);
+    assert.equal(items[1]?.includes("Неделя 2. «2ГИС»: 1 500 ₽ и 1 звонков за неделю."), true);
+    assert.equal(items[1]?.includes('data-drop-week="1"'), true);
+    const tail = html.split("</ol>")[1]?.split('class="plan-sheet"')[0] ?? "";
+    assert.equal(tail.includes("2 000 ₽ и 3 звонков за неделю."), true);
+    assert.equal(tail.includes("Неделя 9. «2ГИС»: 500 ₽ и 1 звонков за неделю."), true);
+    assert.equal(tail.includes("Потолок и диапазон остаются в неделях выше."), true);
+    assert.equal((html.split('class="plan-sheet"')[1] ?? "").includes("1 500"), false);
+    assert.match(html, /10 000 ₽/);
+    assert.match(html, /6–34/);
+  });
+
   it("plans only the chosen scenario", () => {
     const forecast = runBrief({ category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 });
     const html = renderPlan(forecast, "do_not_spend");

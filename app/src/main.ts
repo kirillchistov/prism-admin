@@ -1,4 +1,4 @@
-import { runBrief, weekRecords, withoutLastWeek } from "../../forecast/src/index.ts";
+import { runBrief, weekRecords, withoutWeek } from "../../forecast/src/index.ts";
 import type { LocalCategory, LocalForecast, ScenarioId } from "../../forecast/src/index.ts";
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
@@ -137,6 +137,7 @@ function showChosen(forecast: LocalForecast, scenarioId: ScenarioId): void {
   if (plan) {
     plan.innerHTML = renderPlan(forecast, scenarioId);
     bindCopy(plan);
+    bindDrop(plan);
   }
   const sheet = document.querySelector<HTMLElement>("#sheet");
   if (sheet && !document.querySelector("#week-count")) {
@@ -158,19 +159,25 @@ function bindCopy(root: ParentNode): void {
   });
 }
 
+function bindDrop(root: ParentNode): void {
+  root.querySelectorAll<HTMLButtonElement>("[data-drop-week]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const recordIndex = Number(button.dataset.dropWeek);
+      const source = readSource();
+      const brief = withoutWeek(source.brief, recordIndex);
+      runBrief(brief);
+      writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
+      history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
+      paint();
+    });
+  });
+}
+
 function bindWeek(): void {
   const form = document.querySelector<HTMLFormElement>("#week-count");
   if (!form) {
     return;
   }
-  form.querySelector("[data-drop-week]")?.addEventListener("click", () => {
-    const source = readSource();
-    const brief = withoutLastWeek(source.brief);
-    runBrief(brief);
-    writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
-    history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
-    paint();
-  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const error = document.querySelector("#week-error");
@@ -236,6 +243,7 @@ function paint(): void {
   bindDemo();
   bindChoices(document);
   bindCopy(document);
+  bindDrop(document);
   bindWeek();
   bindHints(document);
   document.querySelector("#forget-brief")?.addEventListener("click", () => {

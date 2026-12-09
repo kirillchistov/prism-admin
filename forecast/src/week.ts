@@ -43,7 +43,7 @@ function callsText(calls: number): string {
   return `${calls} звонков`;
 }
 
-function countFact(count: WeekCount, allowed: ReadonlySet<string>): WeekFact | null {
+function countFact(count: WeekCount, allowed: ReadonlySet<string>): Omit<WeekFact, "recordIndex"> | null {
   if (count.channel && !allowed.has(count.channel)) {
     return null;
   }
@@ -72,11 +72,14 @@ function countFact(count: WeekCount, allowed: ReadonlySet<string>): WeekFact | n
   }
 
   const named = count.planWeek ? `Неделя ${count.planWeek}. ${text}` : text;
-  return { text: named, evidence: { kind: "fact", source: "brief" } };
+  return {
+    text: named,
+    ...(count.planWeek !== undefined ? { planWeek: count.planWeek } : {}),
+    evidence: { kind: "fact", source: "brief" },
+  };
 }
 
-export function withoutLastWeek(brief: LocalBrief): LocalBrief {
-  const rest = weekRecords(brief).slice(0, -1);
+function withRecords(brief: LocalBrief, rest: readonly WeekCount[]): LocalBrief {
   const next: LocalBrief = { ...brief };
   delete next.weekCount;
   if (rest.length > 0) {
@@ -87,11 +90,26 @@ export function withoutLastWeek(brief: LocalBrief): LocalBrief {
   return next;
 }
 
+export function withoutWeek(brief: LocalBrief, recordIndex: number): LocalBrief {
+  const records = weekRecords(brief);
+  if (!Number.isInteger(recordIndex) || recordIndex < 0 || recordIndex >= records.length) {
+    return brief;
+  }
+  return withRecords(
+    brief,
+    records.filter((_, index) => index !== recordIndex),
+  );
+}
+
+export function withoutLastWeek(brief: LocalBrief): LocalBrief {
+  return withoutWeek(brief, weekRecords(brief).length - 1);
+}
+
 export function weekFactsFrom(brief: LocalBrief): WeekFact[] {
   const allowed = new Set(channelsFor(brief.category).map((item) => item.key));
-  return weekRecords(brief).flatMap((count) => {
+  return weekRecords(brief).flatMap((count, recordIndex) => {
     const fact = countFact(count, allowed);
-    return fact ? [fact] : [];
+    return fact ? [{ ...fact, recordIndex }] : [];
   });
 }
 

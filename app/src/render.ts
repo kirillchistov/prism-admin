@@ -38,21 +38,11 @@ export function renderForecast(forecast: LocalForecast, selectedId: ScenarioId |
   return `${intro}${cards}`;
 }
 
-function recordedBeside(forecast: LocalForecast, scenarioId: ScenarioId): string {
-  if (forecast.weekFacts.length === 0) {
-    return `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Запись за неделю вносится на листе и появляется здесь.</p>`;
-  }
-  const readings = forecast.scenarios.find((item) => item.id === scenarioId)?.weekReadings ?? [];
-  const facts = forecast.weekFacts
-    .map((fact, index) => {
-      const reading = readings[index];
-      const rule = reading
-        ? `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> ${escapeHtml(reading.text)}</p>`
-        : "";
-      return `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(fact.text)}</p>${rule}`;
-    })
-    .join("");
-  return `${facts}<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Потолок и диапазон остаются в неделях выше.</p>`;
+function factBlock(text: string, recordIndex: number, reading: string | undefined): string {
+  const rule = reading
+    ? `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> ${escapeHtml(reading)}</p>`
+    : "";
+  return `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(text)} <button type="button" class="btn btn-ghost" data-drop-week="${recordIndex}">Убрать эту запись</button></p>${rule}`;
 }
 
 export function renderMeasure(forecast: LocalForecast, scenarioId: ScenarioId): string {
@@ -64,9 +54,27 @@ export function renderMeasure(forecast: LocalForecast, scenarioId: ScenarioId): 
 
 export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): string {
   const plan = planFor(forecast, scenarioId);
+  const readings = forecast.scenarios.find((item) => item.id === scenarioId)?.weekReadings ?? [];
+  const inPlan = new Set(plan.weeks.map((week) => week.week));
+  const beside = new Map<number, string[]>();
+  const loose: string[] = [];
+  forecast.weekFacts.forEach((fact, index) => {
+    const block = factBlock(fact.text, fact.recordIndex, readings[index]?.text);
+    if (fact.planWeek !== undefined && inPlan.has(fact.planWeek)) {
+      const list = beside.get(fact.planWeek) ?? [];
+      list.push(block);
+      beside.set(fact.planWeek, list);
+    } else {
+      loose.push(block);
+    }
+  });
   const weeks = plan.weeks
-    .map((week) => `<li>Неделя ${week.week}. ${escapeHtml(week.text)}</li>`)
+    .map((week) => `<li>Неделя ${week.week}. ${escapeHtml(week.text)}${(beside.get(week.week) ?? []).join("")}</li>`)
     .join("");
+  const tail =
+    forecast.weekFacts.length === 0
+      ? `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Запись за неделю вносится на листе и появляется здесь.</p>`
+      : `${loose.join("")}<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Потолок и диапазон остаются в неделях выше.</p>`;
   const plain = escapeHtml(planPlainText(forecast, scenarioId));
-  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${recordedBeside(forecast, scenarioId)}<pre class="plan-sheet">${plain}</pre></div>`;
+  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${tail}<pre class="plan-sheet">${plain}</pre></div>`;
 }

@@ -2,6 +2,7 @@ import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub,
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { APP_ROUTES, appHref, pageFromPath } from "./routes.ts";
+import { skillsByStatus } from "./skills.ts";
 import type { PageId } from "./routes.ts";
 import { sampleSource } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
@@ -512,6 +513,27 @@ function competitors(view: ScreenView): string {
     <section class="block"><div class="block-head"><div><h2>Площадки</h2><p class="subhead">Отметка «проверка» — канал, который сценарий открывает.</p></div></div><ul>${names}</ul></section></div>`;
 }
 
+function skillList(status: "ready" | "next"): string {
+  return skillsByStatus(status)
+    .map((skill) => {
+      const links =
+        skill.links.length === 0
+          ? ""
+          : `<p class="skill-links">${skill.links
+              .map((link) => `<a href="${appHref(link.path)}">${escapeHtml(link.label)}</a>`)
+              .join("")}</p>`;
+      return `<li data-skill="${escapeHtml(skill.id)}" data-status="${skill.status}"><p><strong>${escapeHtml(skill.title)}</strong></p><p class="subhead">${escapeHtml(skill.note)}</p>${links}</li>`;
+    })
+    .join("");
+}
+
+function skills(view: ScreenView): string {
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Навыки", "Готовые навыки открывают уже посчитанный сценарий.", "hint-skills", "Каталог стоит на том же брифе. Седьмой вопрос не добавляется. Новой суммы и нового диапазона здесь нет.")}
+    <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Эти записи открывают экран, где сценарий уже посчитан.</p></div></div><ul class="skill-list">${skillList("ready")}</ul></section>
+    <section class="block"><div class="block-head"><div><h2>Дальше</h2><p class="subhead">Имена следующей волны.</p></div></div><ul class="skill-list">${skillList("next")}</ul></section></div>`;
+}
+
 function content(view: ScreenView): string {
   return `<div class="screen">
     ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» фиксирует звонки и их источник.`, "hint-content", "Для остальных категорий тоже нет генератора текстов. В недельном плане записано, что считать: звонки и источник.")}
@@ -575,6 +597,8 @@ function pageBody(page: PageId, source: ScreenSource): string {
       return competitors(view as ScreenView);
     case "content":
       return content(view as ScreenView);
+    case "skills":
+      return skills(view as ScreenView);
     case "profile":
       return profile(view as ScreenView);
   }

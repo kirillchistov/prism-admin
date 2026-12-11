@@ -20,6 +20,7 @@
 -- Текст подрядчику: [docs/prismb-prd-step-20.md](docs/prismb-prd-step-20.md)
 -- Демо: [docs/prismb-prd-step-21.md](docs/prismb-prd-step-21.md)
 -- Неделя: [docs/prismb-prd-step-25.md](docs/prismb-prd-step-25.md), [docs/prismb-prd-step-26.md](docs/prismb-prd-step-26.md).
+-- Каталог: [docs/prismb-prd-step-27.md](docs/prismb-prd-step-27.md).
 
 - `forecast/` — ядро на TypeScript, без React. Считает звонки для сегмента А. Из корня: `make test` и `make check`. Один раз `make hooks` ставит эти же команды перед коммитом.
 

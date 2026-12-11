@@ -7,6 +7,13 @@ import { briefSource, decodeSession, encodeSession } from "./session.ts";
 
 const paths = ["/", ...APP_ROUTES.map((route) => route.path)];
 
+function skillBlock(html: string, id: string): string {
+  const start = html.indexOf(`data-skill="${id}"`);
+  assert.equal(start > 0, true, id);
+  const end = html.indexOf("</li>", start);
+  return html.slice(start, end);
+}
+
 describe("landing and demo shell", () => {
   it("keeps the old claims off every screen", () => {
     for (const path of paths) {
@@ -284,6 +291,33 @@ describe("landing and demo shell", () => {
     assert.equal(cabinetSales.includes(">11 400 ₽<"), true);
     assert.equal(cabinetSales.includes(">100 000 ₽<"), true);
     assert.equal(cabinetSales.includes("Расход за неделю не записан."), true);
+  });
+
+  it("opens ready skills on the screens that already show the calculation", () => {
+    const html = renderDocument("/skills");
+    assert.equal(html.includes("<h1>Навыки</h1>"), true);
+    assert.equal(html.includes('aria-label="Проход"'), false);
+    assert.equal(html.includes("Посчитать"), false);
+    assert.equal(html.includes("YCLIENTS"), false);
+    assert.equal(/6–34/.test(html), false);
+    assert.equal(html.includes("10 000"), false);
+    const owner = skillBlock(html, "owner-context");
+    assert.equal(owner.includes('href="/profile"'), true);
+    assert.equal(owner.includes('href="/demo"'), true);
+    assert.equal(owner.includes(">Профиль<"), true);
+    assert.equal(owner.includes(">Бриф<"), true);
+    const evidence = skillBlock(html, "evidence");
+    assert.equal(evidence.includes('href="/advisor"'), true);
+    const sheet = skillBlock(html, "week-sheet");
+    assert.equal(sheet.includes('href="/report"'), true);
+    const floors = skillBlock(html, "channel-floors");
+    assert.equal(floors.includes('href="/analytics"'), true);
+    for (const id of ["card-checklist", "ads-marking", "reviews"]) {
+      const next = skillBlock(html, id);
+      assert.equal(next.includes("href="), false, id);
+      assert.equal(next.includes("<button"), false, id);
+      assert.equal(next.includes("Экран для него ещё не открыт."), true, id);
+    }
   });
 
   it("opens every former section", () => {

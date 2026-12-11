@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief, weekRecords } from "../../forecast/src/index.ts";
+import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief, SOURCES, weekRecords } from "../../forecast/src/index.ts";
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { APP_ROUTES, appHref, pageFromPath } from "./routes.ts";
@@ -499,6 +499,31 @@ function advisor(view: ScreenView): string {
     <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели выбранного сценария.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
 }
 
+function cardChecklist(view: ScreenView): string {
+  const place = view.source.brief.twogis
+    ? "Москва и группа уже названы. Сумма проверки остаётся на разборе."
+    : "Город и группа не заданы. Новая строка прайса здесь не появляется.";
+  const fields = (items: readonly string[]) => items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  return `<section id="card" class="block"><div class="block-head"><div><h2>Карточка</h2><p class="subhead">Поля карточки. Сумму проверки этот список не задаёт.</p></div></div>
+    <h3>Яндекс Бизнес</h3>
+    <ul>${fields(["Категория", "Адрес", "Часы", "Фото", "Услуги"])}</ul>
+    <p class="subhead">Источник «${escapeHtml(SOURCES.yandexBusinessSubscription.title)}». Срок подписки, если она названа, остаётся 90, 180 или 360 дней. Цену звонка эта карточка не задаёт.</p>
+    <h3>2ГИС</h3>
+    <ul>${fields(["Рубрика", "Адрес", "Часы", "Фото", "Услуги точки"])}</ul>
+    <p class="subhead">Источник «${escapeHtml(SOURCES.twogisPriceList.title)}». ${escapeHtml(place)} Другие города и пакеты сюда не копируются.</p></section>`;
+}
+
+function reviewForm(view: ScreenView): string {
+  const avito = view.source.brief.category === "autoservice" ? `<option value="avito">Авито</option>` : "";
+  return `<section id="review" class="block"><div class="block-head"><div><h2>Ответ на отзыв</h2><p class="subhead">Поле ответа пустое. Целевой оценки на экране нет.</p></div></div>
+    <form class="review-form">
+      <label>Площадка<select name="reviewPlace"><option value="yandex">Яндекс</option><option value="twogis">2ГИС</option>${avito}</select></label>
+      <label>Текст отзыва<textarea name="reviewText" rows="3"></textarea></label>
+      <label>Ответ<textarea name="reviewReply" rows="3"></textarea></label>
+    </form>
+    <p class="subhead">Ответ остаётся в этом поле. В бриф и в диапазон звонков он не входит.</p></section>`;
+}
+
 function competitors(view: ScreenView): string {
   const label = CATEGORY_LABELS[view.source.brief.category];
   const names = channelsFor(view.source.brief.category)
@@ -510,7 +535,9 @@ function competitors(view: ScreenView): string {
     .join("");
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Конкуренты", `Каналы категории «${escapeHtml(label)}».`, "hint-rivals", `Сценарий «${escapeHtml(view.scenario.title)}» отмечает свою проверку. Чужих ставок и видимости на экране нет.`)}
-    <section class="block"><div class="block-head"><div><h2>Площадки</h2><p class="subhead">Отметка «проверка» — канал, который сценарий открывает.</p></div></div><ul>${names}</ul></section></div>`;
+    <section class="block"><div class="block-head"><div><h2>Площадки</h2><p class="subhead">Отметка «проверка» — канал, который сценарий открывает.</p></div></div><ul>${names}</ul></section>
+    ${cardChecklist(view)}
+    ${reviewForm(view)}</div>`;
 }
 
 function skillList(status: "ready" | "next"): string {
@@ -520,7 +547,7 @@ function skillList(status: "ready" | "next"): string {
         skill.links.length === 0
           ? ""
           : `<p class="skill-links">${skill.links
-              .map((link) => `<a href="${appHref(link.path)}">${escapeHtml(link.label)}</a>`)
+              .map((link) => `<a href="${appHref(link.path)}${link.hash ? `#${link.hash}` : ""}">${escapeHtml(link.label)}</a>`)
               .join("")}</p>`;
       return `<li data-skill="${escapeHtml(skill.id)}" data-status="${skill.status}"><p><strong>${escapeHtml(skill.title)}</strong></p><p class="subhead">${escapeHtml(skill.note)}</p>${links}</li>`;
     })
@@ -537,7 +564,10 @@ function skills(view: ScreenView): string {
 function content(view: ScreenView): string {
   return `<div class="screen">
     ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» фиксирует звонки и их источник.`, "hint-content", "Для остальных категорий тоже нет генератора текстов. В недельном плане записано, что считать: звонки и источник.")}
-    <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений этот экран не готовит.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section></div>`;
+    <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений этот экран не готовит.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section>
+    <section id="marking" class="block"><div class="block-head"><div><h2>Маркировка</h2><p class="subhead">Рекламное размещение маркируется. Поля собственник берёт из кабинета и ОРД.</p></div></div>
+      <ul><li>Пометка «реклама»</li><li>Токен erid</li></ul>
+      ${view.source.brief.category === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : ""}</section></div>`;
 }
 
 function profileRecords(view: ScreenView): string {

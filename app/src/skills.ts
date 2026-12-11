@@ -2,13 +2,14 @@ export type SkillStatus = "ready" | "next";
 
 export interface SkillLink {
   label: string;
-  path: "/profile" | "/demo" | "/advisor" | "/report" | "/analytics";
+  path: "/profile" | "/demo" | "/advisor" | "/report" | "/analytics" | "/competitors" | "/content";
+  hash?: "card" | "marking" | "review";
 }
 
 export interface CatalogSkill {
   id: string;
   title: string;
-  wave: 0 | 1;
+  wave: 0 | 1 | 2;
   status: SkillStatus;
   note: string;
   links: readonly SkillLink[];
@@ -54,22 +55,30 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     id: "card-checklist",
     title: "Карточка Яндекс Бизнеса и 2ГИС",
     wave: 1,
-    status: "next",
-    note: "Имя следующей волны. Экран для него ещё не открыт.",
-    links: [],
+    status: "ready",
+    note: "Поля карточки и уже заведённые источники. Новой суммы здесь нет.",
+    links: [{ label: "Конкуренты", path: "/competitors", hash: "card" }],
   },
   {
     id: "ads-marking",
     title: "Маркировка рекламы",
     wave: 1,
-    status: "next",
-    note: "Имя следующей волны. Экран для него ещё не открыт.",
-    links: [],
+    status: "ready",
+    note: "Напоминание. Текст объявления этот экран не готовит.",
+    links: [{ label: "Контент", path: "/content", hash: "marking" }],
   },
   {
     id: "reviews",
     title: "Ответ на отзыв",
     wave: 1,
+    status: "ready",
+    note: "Пустое поле ответа. Целевой оценки нет.",
+    links: [{ label: "Конкуренты", path: "/competitors", hash: "review" }],
+  },
+  {
+    id: "explain-words",
+    title: "Объяснение словами",
+    wave: 2,
     status: "next",
     note: "Имя следующей волны. Экран для него ещё не открыт.",
     links: [],

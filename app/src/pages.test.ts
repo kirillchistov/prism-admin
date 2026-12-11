@@ -312,12 +312,70 @@ describe("landing and demo shell", () => {
     assert.equal(sheet.includes('href="/report"'), true);
     const floors = skillBlock(html, "channel-floors");
     assert.equal(floors.includes('href="/analytics"'), true);
-    for (const id of ["card-checklist", "ads-marking", "reviews"]) {
-      const next = skillBlock(html, id);
-      assert.equal(next.includes("href="), false, id);
-      assert.equal(next.includes("<button"), false, id);
-      assert.equal(next.includes("Экран для него ещё не открыт."), true, id);
-    }
+    assert.equal(skillBlock(html, "card-checklist").includes('href="/competitors#card"'), true);
+    assert.equal(skillBlock(html, "ads-marking").includes('href="/content#marking"'), true);
+    assert.equal(skillBlock(html, "reviews").includes('href="/competitors#review"'), true);
+    const later = skillBlock(html, "explain-words");
+    assert.equal(later.includes("href="), false);
+    assert.equal(later.includes("<button"), false);
+    assert.equal(later.includes("Экран для него ещё не открыт."), true);
+  });
+
+  it("shows the card checklist, the marking reminder and an empty review reply", () => {
+    const rivals = renderDocument("/competitors");
+    const card = rivals.slice(rivals.indexOf('id="card"'), rivals.indexOf('id="review"'));
+    assert.equal(card.includes("Рекламная подписка Яндекс Бизнеса"), true);
+    assert.equal(card.includes("Прайс-лист рекламы 2ГИС"), true);
+    assert.equal(card.includes("90, 180 или 360 дней"), true);
+    assert.equal(card.includes("3 000"), false);
+    assert.equal(card.includes("7 637"), false);
+    assert.equal(card.includes("10 000"), false);
+    const review = rivals.slice(rivals.indexOf('id="review"'));
+    assert.equal(review.includes('name="reviewText"'), true);
+    assert.equal(review.includes('name="reviewReply"'), true);
+    assert.equal(/name="reviewText"[^>]*value=/.test(review), false);
+    assert.equal(/name="reviewReply"[^>]*value=/.test(review), false);
+    assert.equal(review.includes("Авито"), false);
+    assert.equal(review.includes("целевая"), false);
+    assert.equal(review.includes("<button"), false);
+    assert.equal(review.includes("Посчитать"), false);
+
+    const quoted = briefSource({
+      brief: {
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        twogis: { city: "moscow", priceGroup: 5 },
+      },
+      scenarioId: "test_one_channel",
+    });
+    const quotedCard = renderDocument("/competitors", quoted);
+    assert.equal(quotedCard.includes("Москва и группа уже названы."), true);
+    assert.equal(quotedCard.includes("7 637"), false);
+
+    const autoservice = renderDocument(
+      "/competitors",
+      briefSource({
+        brief: { category: "autoservice", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: null,
+      }),
+    );
+    const autoserviceReview = autoservice.slice(autoservice.indexOf('id="review"'));
+    assert.equal(autoserviceReview.includes(">Авито<"), true);
+
+    const content = renderDocument("/content");
+    assert.equal(content.includes('id="marking"'), true);
+    assert.equal(content.includes("erid"), true);
+    assert.equal(content.includes("не готовит"), true);
+    assert.equal(content.includes("Заголовок"), false);
+    const clinic = renderDocument(
+      "/content",
+      briefSource({
+        brief: { category: "clinic", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: null,
+      }),
+    );
+    assert.equal(clinic.includes("Тексты для медуслуг этот шаг не готовит"), true);
   });
 
   it("opens every former section", () => {

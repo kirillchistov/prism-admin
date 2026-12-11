@@ -317,10 +317,12 @@ describe("landing and demo shell", () => {
     assert.equal(skillBlock(html, "reviews").includes('href="/competitors#review"'), true);
     assert.equal(skillBlock(html, "explain-words").includes('href="/advisor#explain"'), true);
     assert.equal(skillBlock(html, "owner-facts").includes('href="/analytics#export"'), true);
-    const later = skillBlock(html, "cabinet-read");
-    assert.equal(later.includes("href="), false);
-    assert.equal(later.includes("<button"), false);
-    assert.equal(later.includes("Экран для него ещё не открыт."), true);
+    const read = skillBlock(html, "cabinet-read");
+    assert.equal(read.includes('href="/analytics#read"'), true);
+    assert.equal(read.includes(">Чтение<"), true);
+    assert.equal(read.includes("<button"), false);
+    assert.equal(html.includes("Экран для него ещё не открыт."), false);
+    assert.equal(html.includes("<h2>Дальше</h2>"), false);
   });
 
   it("shows the kernel explanation for the chosen scenario and leaves a model call out", () => {
@@ -348,6 +350,12 @@ describe("landing and demo shell", () => {
   it("keeps a pasted export as a Metrika fact and leaves the call range on the scenario", () => {
     const plain = renderDocument("/analytics");
     assert.equal(plain.includes("Выгрузка не вставлена."), true);
+    const emptyRead = plain.slice(plain.indexOf('id="read"'));
+    assert.equal(emptyRead.includes("Вставленного факта пока нет."), true);
+    assert.equal(emptyRead.includes("только чтение"), true);
+    assert.equal(emptyRead.includes("<textarea"), false);
+    assert.equal(emptyRead.includes("<button"), false);
+    assert.equal(emptyRead.includes("password"), false);
     assert.equal(plain.includes('name="exportText"'), true);
     assert.equal(/name="exportText"[^>]*value=/.test(plain), false);
     const saved = decodeSession(
@@ -367,6 +375,13 @@ describe("landing and demo shell", () => {
     assert.equal(traffic.includes(">факт<"), true);
     assert.match(traffic, /10 000 ₽/);
     assert.equal(traffic.includes("6–34"), false);
+    const read = traffic.slice(traffic.indexOf('id="read"'));
+    assert.equal(read.includes("визиты,12"), true);
+    assert.equal(read.includes("Это та же вставка, что в выгрузке."), true);
+    assert.equal(read.includes("Кабинет отсюда не запрашивается."), true);
+    assert.equal(read.includes("<textarea"), false);
+    assert.equal(read.includes("<button"), false);
+    assert.equal(read.includes("YCLIENTS"), false);
     const advisor = renderDocument("/advisor", source);
     assert.equal(advisor.includes("визиты,12"), false);
     assert.match(advisor, /6–34/);

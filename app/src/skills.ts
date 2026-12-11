@@ -3,7 +3,7 @@ export type SkillStatus = "ready" | "next";
 export interface SkillLink {
   label: string;
   path: "/profile" | "/demo" | "/advisor" | "/report" | "/analytics" | "/competitors" | "/content";
-  hash?: "card" | "marking" | "review" | "explain" | "export";
+  hash?: "card" | "marking" | "review" | "explain" | "export" | "read";
 }
 
 export interface CatalogSkill {
@@ -95,9 +95,9 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     id: "cabinet-read",
     title: "Чтение кабинетов",
     wave: 4,
-    status: "next",
-    note: "Имя следующей волны. Экран для него ещё не открыт.",
-    links: [],
+    status: "ready",
+    note: "Один коннектор — Яндекс Метрика, только чтение. Токен на экран не вводится.",
+    links: [{ label: "Чтение", path: "/analytics", hash: "read" }],
   },
 ];
 

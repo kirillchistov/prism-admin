@@ -433,7 +433,17 @@ function traffic(view: ScreenView): string {
     <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section>
     <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставка становится фактом с источником «Яндекс Метрика». Диапазон звонков от неё не меняется.</p></div></div>
       ${view.source.exportText ? `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(view.source.exportText)} ${tag("источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Выгрузка не вставлена.</p>`}
-      <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section></div>`;
+      <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section>
+    ${cabinetRead(view)}</div>`;
+}
+
+function cabinetRead(view: ScreenView): string {
+  const fact = view.source.exportText
+    ? `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(view.source.exportText)} ${tag("источник · Яндекс Метрика", "fact")}</p><p class="subhead">Это та же вставка, что в выгрузке.</p>`
+    : `<p class="subhead">Вставленного факта пока нет. Он появляется в выгрузке выше.</p>`;
+  return `<section id="read" class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Коннектор «Яндекс Метрика». Режим — только чтение.</p></div></div>
+    ${fact}
+    <p class="week-beside">${tag("правило, не замер", "rule")} Токен остаётся вне этого экрана. Ставки, публикация и автоответы в этом чтении отсутствуют. Кабинет отсюда не запрашивается.</p></section>`;
 }
 
 function weekFactNote(forecast: LocalForecast): string {
@@ -558,10 +568,14 @@ function skillList(status: "ready" | "next"): string {
 }
 
 function skills(view: ScreenView): string {
+  const next = skillList("next");
+  const later = next
+    ? `<section class="block"><div class="block-head"><div><h2>Дальше</h2><p class="subhead">Имена следующей волны.</p></div></div><ul class="skill-list">${next}</ul></section>`
+    : "";
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Навыки", "Готовые навыки открывают уже посчитанный сценарий.", "hint-skills", "Каталог стоит на том же брифе. Седьмой вопрос не добавляется. Новой суммы и нового диапазона здесь нет.")}
     <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Эти записи открывают экран, где сценарий уже посчитан.</p></div></div><ul class="skill-list">${skillList("ready")}</ul></section>
-    <section class="block"><div class="block-head"><div><h2>Дальше</h2><p class="subhead">Имена следующей волны.</p></div></div><ul class="skill-list">${skillList("next")}</ul></section></div>`;
+    ${later}</div>`;
 }
 
 function content(view: ScreenView): string {

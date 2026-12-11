@@ -10,7 +10,7 @@ describe("skill catalog", () => {
     const ready = skillsByStatus("ready");
     assert.deepEqual(
       ready.map((skill) => skill.id),
-      ["owner-context", "evidence", "week-sheet", "channel-floors", "card-checklist", "ads-marking", "reviews", "explain-words", "owner-facts"],
+      ["owner-context", "evidence", "week-sheet", "channel-floors", "card-checklist", "ads-marking", "reviews", "explain-words", "owner-facts", "cabinet-read"],
     );
     assert.deepEqual(
       ready.filter((skill) => skill.wave === 0).flatMap((skill) => skill.links.map((link) => link.path)),
@@ -32,6 +32,10 @@ describe("skill catalog", () => {
       ready.filter((skill) => skill.wave === 3).map((skill) => [skill.id, skill.links[0]?.path, skill.links[0]?.hash]),
       [["owner-facts", "/analytics", "export"]],
     );
+    assert.deepEqual(
+      ready.filter((skill) => skill.wave === 4).map((skill) => [skill.id, skill.links[0]?.path, skill.links[0]?.hash]),
+      [["cabinet-read", "/analytics", "read"]],
+    );
     for (const skill of ready) {
       assert.equal(skill.links.length > 0, true, skill.id);
       for (const link of skill.links) {
@@ -40,16 +44,8 @@ describe("skill catalog", () => {
     }
   });
 
-  it("keeps the next wave as names without a screen", () => {
-    const next = skillsByStatus("next");
-    assert.deepEqual(
-      next.map((skill) => skill.title),
-      ["Чтение кабинетов"],
-    );
-    for (const skill of next) {
-      assert.equal(skill.wave, 4);
-      assert.deepEqual(skill.links, []);
-    }
+  it("leaves the catalog without a following wave name", () => {
+    assert.deepEqual(skillsByStatus("next"), []);
     assert.equal(SKILL_CATALOG.some((skill) => skill.title.includes("YCLIENTS")), false);
     assert.equal(SKILL_CATALOG.some((skill) => /ROMI/i.test(skill.title + skill.note)), false);
   });

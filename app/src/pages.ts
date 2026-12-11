@@ -495,7 +495,7 @@ function advisor(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${renderPass("advisor", view.source)}
     ${screenHead("Разбор", `Сценарии брифа с меткой у каждой цифры. Сейчас <strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>.`, "hint-advisor", "«Показать на экранах» оставляет выбранный сценарий на дашборде, в отчёте и в остальных разделах.")}
-    <section class="stack">${renderForecast(view.forecast, view.scenario.id)}</section>
+    <section id="explain" class="stack"><div class="block-head"><div><h2>Объяснение</h2><p class="subhead">Фразы ядра для выбранного сценария. Новой суммы здесь нет.</p></div></div>${renderForecast(view.forecast, view.scenario.id)}</section>
     <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели выбранного сценария.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
 }
 

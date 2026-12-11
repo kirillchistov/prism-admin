@@ -315,10 +315,33 @@ describe("landing and demo shell", () => {
     assert.equal(skillBlock(html, "card-checklist").includes('href="/competitors#card"'), true);
     assert.equal(skillBlock(html, "ads-marking").includes('href="/content#marking"'), true);
     assert.equal(skillBlock(html, "reviews").includes('href="/competitors#review"'), true);
-    const later = skillBlock(html, "explain-words");
+    assert.equal(skillBlock(html, "explain-words").includes('href="/advisor#explain"'), true);
+    const later = skillBlock(html, "owner-facts");
     assert.equal(later.includes("href="), false);
     assert.equal(later.includes("<button"), false);
     assert.equal(later.includes("Экран для него ещё не открыт."), true);
+  });
+
+  it("shows the kernel explanation for the chosen scenario and leaves a model call out", () => {
+    const advisor = renderDocument("/advisor");
+    const explain = advisor.slice(advisor.indexOf('id="explain"'), advisor.indexOf('id="plan"'));
+    assert.equal(explain.includes("Считаем звонки. Выручку не обещаем."), true);
+    assert.equal(explain.includes("10 000 ₽"), true);
+    assert.match(explain, /6–34/);
+    assert.equal(explain.includes("<textarea"), false);
+    assert.equal(explain.includes("Спросить"), false);
+
+    const quiet = renderDocument(
+      "/advisor",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 },
+        scenarioId: "do_not_spend",
+      }),
+    );
+    const quietExplain = quiet.slice(quiet.indexOf('id="explain"'), quiet.indexOf('id="plan"'));
+    assert.equal(quietExplain.includes("Рекламу не запускаем. Потолок потерь — 0 ₽."), true);
+    assert.equal(quietExplain.includes('data-scenario="do_not_spend" aria-current="true"'), true);
+    assert.equal(quietExplain.includes("<textarea"), false);
   });
 
   it("shows the card checklist, the marking reminder and an empty review reply", () => {

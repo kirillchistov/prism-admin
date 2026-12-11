@@ -28,8 +28,9 @@ function tag(label: string, kind: string): string {
   return `<span class="tag" data-kind="${escapeHtml(kind)}">${escapeHtml(label)}</span>`;
 }
 
-const EXAMPLE = tag("пример, не замер", "example");
-const FACT = tag("факт", "fact");
+const EXAMPLE = tag("Пример", "example");
+const FACT = tag("Факт", "fact");
+const RULE = tag("Правило", "rule");
 
 interface ScreenView {
   source: ScreenSource;
@@ -62,7 +63,7 @@ function banner(source: ScreenSource): string {
     return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${forget}</p>`;
   }
   const reset = source.scenarioId !== "test_one_channel" || weekRecords(source.brief).length > 0 || source.exportText ? ` ${forget}` : "";
-  const note = weekRecords(source.brief).length > 0 ? "Запись за неделю лежит в брифе." : source.exportText ? "Выгрузка лежит рядом с брифом." : "Кабинета и замеров нет.";
+  const note = weekRecords(source.brief).length > 0 ? "Есть запись за неделю." : source.exportText ? "Есть сохранённая выгрузка." : "Своих цифр пока нет.";
   return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${note} ${EXAMPLE}${reset}</p>`;
 }
 
@@ -83,7 +84,7 @@ export function renderPass(page: "dashboard" | "advisor" | "report" | "demo", so
       return `<li><a href="${step.href}"${current}>${escapeHtml(step.label)}</a></li>`;
     })
     .join("");
-  return `<nav class="pass" aria-label="Проход"><ol>${items}</ol></nav>`;
+  return `<nav class="pass" aria-label="Шаги"><ol>${items}</ol></nav>`;
 }
 
 function callBasis(calls: CallRange): string {
@@ -286,14 +287,14 @@ function spendTitle(view: ScreenView): string {
 function callFigure(view: ScreenView): string {
   const calls = view.scenario.calls;
   if (!calls) {
-    return "без диапазона";
+    return "не считаем";
   }
   return calls.low === calls.high ? String(calls.low) : `${calls.low}–${calls.high}`;
 }
 
 function callTag(view: ScreenView): string {
   const item = scenarioItems(view).find((entry) => entry.text.includes("звонк") || entry.text.startsWith("Звонки"));
-  return item ? tag(item.label, item.tag.kind) : tag("правило, не замер", "rule");
+  return item ? tag(item.label, item.tag.kind) : RULE;
 }
 
 function spendItem(view: ScreenView): ExplanationItem {
@@ -310,7 +311,7 @@ function decisionRows(view: ScreenView): string {
   }
   const rows = view.scenario.lines
     .map((line) => {
-      const calls = line.calls?.label ?? "Звонки по строке не считаются.";
+      const calls = line.calls?.label ?? "Звонки по этой строке не считаем.";
       return `<tr class="is-chosen"><td>${escapeHtml(line.name)}</td><td>${escapeHtml(formatRub(line.spendRub))}</td><td>${escapeHtml(calls)}</td></tr>`;
     })
     .join("");
@@ -353,13 +354,13 @@ function dashCard(id: string, title: string, value: string, subtitle: string, de
 function spendCaption(view: ScreenView): string {
   switch (view.scenario.id) {
     case "test_one_channel":
-      return "порог одного канала";
+      return "сумма проверки одного канала";
     case "maps_cabinet":
-      return "сумма за весь срок кабинета";
+      return "оплата за весь срок";
     case "hold":
-      return "расход, который уже идёт";
+      return "сколько уже тратите";
     case "do_not_spend":
-      return "сценарий без новой площадки";
+      return "новую рекламу не запускаем";
   }
 }
 
@@ -367,54 +368,54 @@ function dashboard(view: ScreenView): string {
   const spend = spendItem(view);
   const calls = scenarioItems(view).find((entry) => entry.text.includes("звонк") || entry.text.startsWith("Звонки"));
   const budgetMark = view.source.origin === "brief" ? FACT : EXAMPLE;
-  const title = view.source.origin === "brief" ? CATEGORY_LABELS[view.source.brief.category] : "Пример оптики";
+  const title = view.source.origin === "brief" ? CATEGORY_LABELS[view.source.brief.category] : `Пример для клиента «${CATEGORY_LABELS[view.source.brief.category]}»`;
   const warnings = view.scenario.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
   const channelDetail = view.scenario.lines.length
     ? view.scenario.lines
-        .map((line) => `${escapeHtml(line.name)}: ${escapeHtml(formatRub(line.spendRub))}. ${escapeHtml(line.calls?.label ?? "Звонки по строке не считаются.")}`)
+        .map((line) => `${escapeHtml(line.name)}: ${escapeHtml(formatRub(line.spendRub))}. ${escapeHtml(line.calls?.label ?? "Звонки по этой строке не считаем.")}`)
         .join("<br>")
     : escapeHtml(view.scenario.summary);
   const callDetail = calls
     ? `${tag(calls.label, calls.tag.kind)} ${escapeHtml(calls.text)}`
-    : `${tag("правило, не замер", "rule")} Звонки по этому сценарию не считаются.`;
+    : `${RULE} В этом сценарии звонки не считаем.`;
   return `<div class="screen">${banner(view.source)}
     ${renderPass("dashboard", view.source)}
-    <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет месяца, сумма и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
+    <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет, сумма на рекламу и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
-      ${dashCard("hint-budget", "Бюджет", formatRub(view.source.brief.monthlyBudgetRub), view.source.origin === "brief" ? "как вы назвали в брифе" : "как в примере", `${budgetMark} Месячный потолок. В проверку уходит только сумма сценария.`)}
+      ${dashCard("hint-budget", "Бюджет", formatRub(view.source.brief.monthlyBudgetRub), view.source.origin === "brief" ? "из вашего брифа" : "цифры примера", `${budgetMark} Бюджет месяца. На рекламу уходит только сумма сценария.`)}
       ${dashCard("hint-spend", spendTitle(view), formatRub(view.scenario.spendRub), spendCaption(view), `${tag(spend.label, spend.tag.kind)} ${escapeHtml(spend.text)}`)}
-      ${dashCard("hint-calls", "Звонки", callFigure(view), view.scenario.calls ? "диапазон на сумму сценария" : "у сценария нет диапазона звонков", callDetail)}
-      ${dashCard("hint-keep", "Остаётся", formatRub(view.scenario.unspentRub), "остаток месяца после суммы сценария", `${tag(spend.label, spend.tag.kind)} Эта сумма в другие каналы не раскладывается.`)}
+      ${dashCard("hint-calls", "Звонки", callFigure(view), view.scenario.calls ? "сколько звонков ждать" : "звонки здесь не считаем", callDetail)}
+      ${dashCard("hint-keep", "Остаётся", formatRub(view.scenario.unspentRub), "остаток бюджета", `${tag(spend.label, spend.tag.kind)} Остаток по другим каналам не раскладываем.`)}
     </section>
-    <section class="block"><div class="block-head"><div><h2>Канал</h2><p class="subhead">${view.scenario.lines.length ? "Площадка, которую открывает сценарий, и звонки по ней." : "У сценария нет строки канала."}</p></div>${hintButton("hint-channel")}</div>${hintBody("hint-channel", channelDetail)}${decisionRows(view)}</section>
+    <section class="block"><div class="block-head"><div><h2>Канал</h2><p class="subhead">${view.scenario.lines.length ? "Какой канал открыт и сколько звонков по нему." : "В данном сценарии нет канала."}</p></div>${hintButton("hint-channel")}</div>${hintBody("hint-channel", channelDetail)}${decisionRows(view)}</section>
     <div class="split">
-      <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div>${hintButton("hint-plan")}</div>${hintBody("hint-plan", "Текст совпадает со списком недель. Диапазон звонков остаётся в карточке выше.")}${renderPlan(view.forecast, view.scenario.id)}</section>
-      <section class="block"><div class="block-head"><div><h2>Оговорки</h2><p class="subhead">Условия, при которых цифры сценария читаются так.</p></div></div><ul class="warnings">${warnings}</ul></section>
+      <section class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Задачи на неделю для подрядчика.</p></div>${hintButton("hint-plan")}</div>${hintBody("hint-plan", "Тот же список, что ниже. Диапазон звонков — в карточке выше.")}${renderPlan(view.forecast, view.scenario.id)}</section>
+      <section class="block"><div class="block-head"><div><h2>Оговорки</h2><p class="subhead">Откуда взялись суммы и диапазон.</p></div></div><ul class="warnings">${warnings}</ul></section>
     </div></div>`;
 }
 
 function sales(view: ScreenView): string {
   const spend = spendItem(view);
-  const detail = `${tag(spend.label, spend.tag.kind)} Потолок потерь сценария «${escapeHtml(view.scenario.title)}» — ${escapeHtml(formatRub(view.scenario.lossCeilingRub))}. Выручки на этом экране нет.`;
+  const detail = `${tag(spend.label, spend.tag.kind)} По сценарию «${escapeHtml(view.scenario.title)}» можно потерять ${escapeHtml(formatRub(view.scenario.lossCeilingRub))}. Выручки на этом экране нет.`;
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Продажи", `Сценарий «${escapeHtml(view.scenario.title)}»: сколько поставлено на кон.`, "hint-sales", detail)}
+    ${screenHead("Продажи", `Сценарий «${escapeHtml(view.scenario.title)}»: сколько можно потерять.`, "hint-sales", detail)}
     <section class="kpis">
-      ${dashCard("hint-loss", "Потолок потерь", formatRub(view.scenario.lossCeilingRub), "сумма, которую сценарий может потерять", detail)}
-      ${dashCard("hint-remain", "Остаётся", formatRub(view.scenario.unspentRub), "остаток месяца после суммы сценария", detail)}
+      ${dashCard("hint-loss", "Потолок потерь", formatRub(view.scenario.lossCeilingRub), "предел потерь", detail)}
+      ${dashCard("hint-remain", "Остаётся", formatRub(view.scenario.unspentRub), "остаток бюджета", detail)}
     </section>
-    <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Расход записи стоит рядом с потолком сценария.</p></div></div>${readingBlock(view, "spend")}</section></div>`;
+    <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Ваш расход за неделю рядом с пределом.</p></div></div>${readingBlock(view, "spend")}</section></div>`;
 }
 
 function leads(view: ScreenView): string {
   const calls = view.scenario.calls;
-  const text = calls ? calls.label : "Звонки по этому сценарию не считаются.";
+  const text = calls ? calls.label : "В этом сценарии звонки не считаем.";
   const body = `${callTag(view)} ${escapeHtml(text)}`;
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Лиды", `Лид сценария «${escapeHtml(view.scenario.title)}» — звонок.`, "hint-leads", body)}
+    ${screenHead("Лиды", `Лид в сценарии «${escapeHtml(view.scenario.title)}» — это звонок.`, "hint-leads", body)}
     <section class="kpis">
-      ${dashCard("hint-lead-calls", "Звонки", callFigure(view), calls ? "диапазон, который сценарий считает лидами" : "у сценария нет диапазона звонков", body)}
+      ${dashCard("hint-lead-calls", "Звонки", callFigure(view), calls ? "сколько звонков ждать" : "звонки здесь не считаем", body)}
     </section>
-    <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Число звонков стоит рядом с диапазоном сценария.</p></div></div>${readingBlock(view, "calls")}</section></div>`;
+    <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Ваши звонки за неделю рядом с диапазоном.</p></div></div>${readingBlock(view, "calls")}</section></div>`;
 }
 
 function traffic(view: ScreenView): string {
@@ -428,22 +429,22 @@ function traffic(view: ScreenView): string {
     })
     .join("");
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Трафик", `Пороги читаемого теста для категории «${escapeHtml(label)}».`, "hint-traffic", "Порог без строки прайса — допущение о читаемом тесте. У Яндекс Карт автотест закрыт: срок подписки длиннее горизонта демо.")}
-    <section class="block"><div class="block-head"><div><h2>Каналы</h2><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}» отмечает площадку, которую открывает.</p></div></div>
+    ${screenHead("Трафик", `С какой суммы тест по «${escapeHtml(label)}» уже можно прочитать.`, "hint-traffic", "Если прайса нет, порог — наша оценка. Яндекс Карты сами не включаем: подписка длиннее, чем срок примера.")}
+    <section class="block"><div class="block-head"><div><h2>Каналы</h2><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}» отмечает открытый канал.</p></div></div>
     <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section>
-    <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставка становится фактом с источником «Яндекс Метрика». Диапазон звонков от неё не меняется.</p></div></div>
-      ${view.source.exportText ? `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(view.source.exportText)} ${tag("источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Выгрузка не вставлена.</p>`}
+    <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставленный файл станет фактом из Яндекс Метрики. Диапазон звонков от него не меняется.</p></div></div>
+      ${view.source.exportText ? `<p class="week-beside">${FACT} ${escapeHtml(view.source.exportText)} ${tag("Источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Файла пока нет.</p>`}
       <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section>
     ${cabinetRead(view)}</div>`;
 }
 
 function cabinetRead(view: ScreenView): string {
   const fact = view.source.exportText
-    ? `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(view.source.exportText)} ${tag("источник · Яндекс Метрика", "fact")}</p><p class="subhead">Это та же вставка, что в выгрузке.</p>`
-    : `<p class="subhead">Вставленного факта пока нет. Он появляется в выгрузке выше.</p>`;
-  return `<section id="read" class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Коннектор «Яндекс Метрика». Режим — только чтение.</p></div></div>
+    ? `<p class="week-beside">${FACT} ${escapeHtml(view.source.exportText)} ${tag("Источник · Яндекс Метрика", "fact")}</p><p class="subhead">Тот же файл, что в блоке выше.</p>`
+    : `<p class="subhead">Сначала вставьте файл в блок выше.</p>`;
+  return `<section id="read" class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Яндекс Метрика, только чтение.</p></div></div>
     ${fact}
-    <p class="week-beside">${tag("правило, не замер", "rule")} Токен остаётся вне этого экрана. Ставки, публикация и автоответы в этом чтении отсутствуют. Кабинет отсюда не запрашивается.</p></section>`;
+    <p class="week-beside">${RULE} Токен сюда вводить не нужно. Отсюда нельзя менять ставки, публиковать объявления и отвечать на отзывы. Кабинет мы не открываем.</p></section>`;
 }
 
 function weekFactNote(forecast: LocalForecast): string {
@@ -465,11 +466,11 @@ function readingBlock(view: ScreenView, part: "spend" | "calls"): string {
       return [];
     }
     return [
-      `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(fact.text)}</p><p class="week-beside">${tag("правило, не замер", "rule")} ${escapeHtml(reading.text)}</p>`,
+      `<p class="week-beside">${FACT} ${escapeHtml(fact.text)}</p><p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>`,
     ];
   });
   if (rows.length === 0) {
-    const empty = part === "spend" ? "Расход за неделю не записан." : "Число звонков за неделю не записано.";
+    const empty = part === "spend" ? "Расход за неделю пока не записан." : "Звонки за неделю пока не записаны.";
     return `<p class="subhead">${empty}</p>`;
   }
   return rows.join("");
@@ -492,35 +493,35 @@ function weekForm(view: ScreenView): string {
   const weeks = planFor(view.forecast, view.scenario.id).weeks
     .map((week) => `<option value="${week.week}">${week.week}</option>`)
     .join("");
-  const named = `<label>Неделя плана<select name="planWeek"><option value="">Не названа</option>${weeks}</select></label>`;
+  const named = `<label>Неделя в плане<select name="planWeek"><option value="">Не выбрана</option>${weeks}</select></label>`;
   return `<form id="week-count" class="week-form">${named}${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label><button class="btn" type="submit">Записать в бриф</button><p id="week-error" role="alert"></p></form>`;
 }
 
 function report(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${renderPass("report", view.source)}
-    ${screenHead("Недельный отчёт", `Действия вперёд по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
-    <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели, которые можно отдать подрядчику.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
+    ${screenHead("Недельный отчёт", `Что сделать по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
+    <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Задачи на неделю для подрядчика.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
     <section id="sheet" class="block">${renderMeasure(view.forecast, view.scenario.id)}${weekForm(view)}</section></div>`;
 }
 
 function advisor(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${renderPass("advisor", view.source)}
-    ${screenHead("Разбор", `Сценарии брифа с меткой у каждой цифры. Сейчас <strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>.`, "hint-advisor", "«Показать на экранах» оставляет выбранный сценарий на дашборде, в отчёте и в остальных разделах.")}
-    <section id="explain" class="stack"><div class="block-head"><div><h2>Объяснение</h2><p class="subhead">Фразы ядра для выбранного сценария. Новой суммы здесь нет.</p></div></div>${renderForecast(view.forecast, view.scenario.id)}</section>
-    <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Недели выбранного сценария.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
+    ${screenHead("Разбор", `Варианты по брифу. Сейчас выбран «<strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>».`, "hint-advisor", "Кнопка «Показать на экранах» ставит этот вариант на дашборд и в отчёт.")}
+    <section id="explain" class="stack"><div class="block-head"><div><h2>Объяснение</h2><p class="subhead">Откуда взялись цифры. Новых сумм здесь нет.</p></div></div>${renderForecast(view.forecast, view.scenario.id)}</section>
+    <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Задачи на неделю для подрядчика.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section></div>`;
 }
 
 function cardChecklist(view: ScreenView): string {
   const place = view.source.brief.twogis
-    ? "Москва и группа уже названы. Сумма проверки остаётся на разборе."
-    : "Город и группа не заданы. Новая строка прайса здесь не появляется.";
+    ? "Москва и группа уже названы. Сумма — на разборе."
+    : "Город и ценовую группу вы ещё не назвали. Сумма прайса остаётся на разборе.";
   const fields = (items: readonly string[]) => items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
-  return `<section id="card" class="block"><div class="block-head"><div><h2>Карточка</h2><p class="subhead">Поля карточки. Сумму проверки этот список не задаёт.</p></div></div>
+  return `<section id="card" class="block"><div class="block-head"><div><h2>Карточка</h2><p class="subhead">Что проверить в карточке. Сумму рекламы этот список не считает.</p></div></div>
     <h3>Яндекс Бизнес</h3>
     <ul>${fields(["Категория", "Адрес", "Часы", "Фото", "Услуги"])}</ul>
-    <p class="subhead">Источник «${escapeHtml(SOURCES.yandexBusinessSubscription.title)}». Срок подписки, если она названа, остаётся 90, 180 или 360 дней. Цену звонка эта карточка не задаёт.</p>
+    <p class="subhead">Источник «${escapeHtml(SOURCES.yandexBusinessSubscription.title)}». Если подписка названа, срок остаётся 90, 180 или 360 дней. Цену звонка карточка не задаёт.</p>
     <h3>2ГИС</h3>
     <ul>${fields(["Рубрика", "Адрес", "Часы", "Фото", "Услуги точки"])}</ul>
     <p class="subhead">Источник «${escapeHtml(SOURCES.twogisPriceList.title)}». ${escapeHtml(place)} Другие города и пакеты сюда не копируются.</p></section>`;
@@ -528,13 +529,13 @@ function cardChecklist(view: ScreenView): string {
 
 function reviewForm(view: ScreenView): string {
   const avito = view.source.brief.category === "autoservice" ? `<option value="avito">Авито</option>` : "";
-  return `<section id="review" class="block"><div class="block-head"><div><h2>Ответ на отзыв</h2><p class="subhead">Поле ответа пустое. Целевой оценки на экране нет.</p></div></div>
+  return `<section id="review" class="block"><div class="block-head"><div><h2>Ответ на отзыв</h2><p class="subhead">Ответ можно набросать здесь. Оценку, к которой надо прийти, экран не задаёт.</p></div></div>
     <form class="review-form">
       <label>Площадка<select name="reviewPlace"><option value="yandex">Яндекс</option><option value="twogis">2ГИС</option>${avito}</select></label>
       <label>Текст отзыва<textarea name="reviewText" rows="3"></textarea></label>
       <label>Ответ<textarea name="reviewReply" rows="3"></textarea></label>
     </form>
-    <p class="subhead">Ответ остаётся в этом поле. В бриф и в диапазон звонков он не входит.</p></section>`;
+    <p class="subhead">Ответ остаётся в этом поле и в расчёт не попадает.</p></section>`;
 }
 
 function competitors(view: ScreenView): string {
@@ -547,8 +548,8 @@ function competitors(view: ScreenView): string {
     })
     .join("");
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Конкуренты", `Каналы категории «${escapeHtml(label)}».`, "hint-rivals", `Сценарий «${escapeHtml(view.scenario.title)}» отмечает свою проверку. Чужих ставок и видимости на экране нет.`)}
-    <section class="block"><div class="block-head"><div><h2>Площадки</h2><p class="subhead">Отметка «проверка» — канал, который сценарий открывает.</p></div></div><ul>${names}</ul></section>
+    ${screenHead("Конкуренты", `Где вас могут сравнивать, категория «${escapeHtml(label)}».`, "hint-rivals", `Сценарий «${escapeHtml(view.scenario.title)}» отмечает канал проверки. Чужих ставок здесь нет.`)}
+    <section class="block"><div class="block-head"><div><h2>Площадки</h2><p class="subhead">«Проверка» — канал, который открыт в сценарии.</p></div></div><ul>${names}</ul></section>
     ${cardChecklist(view)}
     ${reviewForm(view)}</div>`;
 }
@@ -573,28 +574,28 @@ function skills(view: ScreenView): string {
     ? `<section class="block"><div class="block-head"><div><h2>Дальше</h2><p class="subhead">Имена следующей волны.</p></div></div><ul class="skill-list">${next}</ul></section>`
     : "";
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Навыки", "Готовые навыки открывают уже посчитанный сценарий.", "hint-skills", "Каталог стоит на том же брифе. Седьмой вопрос не добавляется. Новой суммы и нового диапазона здесь нет.")}
-    <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Эти записи открывают экран, где сценарий уже посчитан.</p></div></div><ul class="skill-list">${skillList("ready")}</ul></section>
+    ${screenHead("Навыки", "Навык открывает экран, где расчёт уже есть.", "hint-skills", "Навык берёт тот же бриф. Нового вопроса, новой суммы и нового диапазона здесь нет.")}
+    <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Открывают готовый экран.</p></div></div><ul class="skill-list">${skillList("ready")}</ul></section>
     ${later}</div>`;
 }
 
 function content(view: ScreenView): string {
   return `<div class="screen">
-    ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» фиксирует звонки и их источник.`, "hint-content", "Для остальных категорий тоже нет генератора текстов. В недельном плане записано, что считать: звонки и источник.")}
-    <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений этот экран не готовит.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section>
-    <section id="marking" class="block"><div class="block-head"><div><h2>Маркировка</h2><p class="subhead">Рекламное размещение маркируется. Поля собственник берёт из кабинета и ОРД.</p></div></div>
+    ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» считает звонки и просит назвать источник.`, "hint-content", "Тексты объявлений здесь не пишем. В плане на неделю записано, что внести: звонки и источник.")}
+    <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений здесь не пишем.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section>
+    <section id="marking" class="block"><div class="block-head"><div><h2>Маркировка</h2><p class="subhead">Что взять из кабинета и ОРД, чтобы пометить рекламу.</p></div></div>
       <ul><li>Пометка «реклама»</li><li>Токен erid</li></ul>
       ${view.source.brief.category === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : ""}</section></div>`;
 }
 
 function profileRecords(view: ScreenView): string {
   if (view.forecast.weekFacts.length === 0) {
-    return "не записана";
+    return "пока нет";
   }
   return view.forecast.weekFacts
     .map((fact, index) => {
       const reading = view.scenario.weekReadings[index];
-      const rule = reading ? `<br>${tag("правило, не замер", "rule")} ${escapeHtml(reading.text)}` : "";
+      const rule = reading ? `<br>${RULE} ${escapeHtml(reading.text)}` : "";
       return `${escapeHtml(fact.text)}${rule}`;
     })
     .join("<br>");
@@ -602,10 +603,10 @@ function profileRecords(view: ScreenView): string {
 
 function profile(view: ScreenView): string {
   const brief = view.source.brief;
-  const place = brief.twogis ? `Москва, группа ${brief.twogis.priceGroup}` : "Город и группа не заданы";
-  const calls = view.scenario.calls?.label ?? "по сценарию не считаются";
+  const place = brief.twogis ? `Москва, группа ${brief.twogis.priceGroup}` : "Город и группа не названы";
+  const calls = view.scenario.calls?.label ?? "в этом сценарии не считаем";
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Профиль", "Бриф, из которого собраны экраны.", "hint-profile", `Сценарий «${escapeHtml(view.scenario.title)}». ${escapeHtml(calls)}`)}
+    ${screenHead("Профиль", "Ответы, по которым собраны экраны.", "hint-profile", `Сценарий «${escapeHtml(view.scenario.title)}». ${escapeHtml(calls)}`)}
     <section class="block">
       <dl class="facts">
         <div><dt>Точки</dt><dd>${escapeHtml(CATEGORY_LABELS[brief.category])}</dd></div>
@@ -627,7 +628,7 @@ function pageBody(page: PageId, source: ScreenSource): string {
     case "landing":
       return landing();
     case "demo":
-      return `<div class="screen">${renderPass("demo", source)}${screenHead("Бриф", "Шесть ответов становятся сценариями.", "hint-brief", "Метка остаётся рядом с цифрой. План берётся из выбранного сценария.")}${weekFactNote((view as ScreenView).forecast)}${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan" class="block"></section><section id="sheet" class="block"></section></div>`;
+      return `<div class="screen">${renderPass("demo", source)}${screenHead("Бриф", "Шесть ответов, и мы покажем варианты.", "hint-brief", "У каждой цифры останется подпись. План возьмём из выбранного варианта.")}${weekFactNote((view as ScreenView).forecast)}${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan" class="block"></section><section id="sheet" class="block"></section></div>`;
     case "dashboard":
       return dashboard(view as ScreenView);
     case "sales":

@@ -40,7 +40,8 @@ describe("landing and demo shell", () => {
     assert.equal(landing.includes("рекламу не запускаем"), false);
     const dashboard = renderDocument("/dashboard");
     assert.match(dashboard, /10 000 ₽/);
-    assert.equal(dashboard.includes("допущение, не замер"), true);
+    assert.equal(dashboard.includes(">Допущение<"), true);
+    assert.equal(dashboard.includes("Пример для клиента «Оптика»"), true);
     assert.equal(dashboard.includes("Заработано"), false);
   });
 
@@ -75,7 +76,7 @@ describe("landing and demo shell", () => {
     });
     const quotedHtml = renderDocument("/dashboard", quoted);
     assert.match(quotedHtml, /7 637,50 ₽/);
-    assert.equal(quotedHtml.includes("бенчмарк"), true);
+    assert.equal(quotedHtml.includes("Бенчмарк"), true);
 
     const cabinet = briefSource({
       brief: {
@@ -137,27 +138,27 @@ describe("landing and demo shell", () => {
     assert.equal(dashboard.includes("2ГИС"), true);
     assert.match(dashboard, /6–34/);
     assert.equal(dashboard.includes("Остаётся"), true);
-    assert.equal(dashboard.includes("порог одного канала"), true);
+    assert.equal(dashboard.includes("сумма проверки одного канала"), true);
     assert.match(dashboard, /class="hint-body" hidden/);
-    assert.equal(dashboard.includes("Недели, которые можно отдать подрядчику."), true);
+    assert.equal(dashboard.includes("Задачи на неделю для подрядчика."), true);
     assert.match(renderDocument("/analytics"), /2ГИС[\s\S]{0,120}проверка/);
     assert.match(renderDocument("/leads"), /6–34/);
     assert.equal(renderDocument("/sales").includes("Потолок потерь"), true);
-    assert.equal(renderDocument("/sales").includes("сколько поставлено на кон"), true);
-    assert.equal(renderDocument("/leads").includes("считает лидами"), true);
+    assert.equal(renderDocument("/sales").includes("сколько можно потерять"), true);
+    assert.equal(renderDocument("/leads").includes("это звонок"), true);
     const report = renderDocument("/report");
-    assert.equal(report.includes("Недели, которые можно отдать подрядчику."), true);
+    assert.equal(report.includes("Задачи на неделю для подрядчика."), true);
     assert.equal(report.includes("Что записать"), true);
     assert.equal(report.includes("Только «2ГИС»."), true);
-    assert.equal(report.includes("правило, не замер"), true);
-    assert.equal(renderDocument("/analytics").includes("Пороги читаемого теста"), true);
+    assert.equal(report.includes(">Правило<"), true);
+    assert.equal(renderDocument("/analytics").includes("уже можно прочитать"), true);
     assert.equal(renderDocument("/profile").includes("Проверить один канал"), true);
-    assert.equal(renderDocument("/profile").includes("не записана"), true);
+    assert.equal(renderDocument("/profile").includes("пока нет"), true);
   });
 
   it("walks the example, the chosen scenario, the plan and the sheet", () => {
     const dashboard = renderDocument("/dashboard");
-    assert.equal(dashboard.includes('aria-label="Проход"'), true);
+    assert.equal(dashboard.includes('aria-label="Шаги"'), true);
     assert.match(dashboard, /aria-current="step">Пример/);
     assert.equal(dashboard.includes('href="/advisor"'), true);
     assert.equal(dashboard.includes('href="/report#plan"'), true);
@@ -171,10 +172,10 @@ describe("landing and demo shell", () => {
     assert.equal(report.includes('id="plan"'), true);
     assert.equal(report.includes('id="sheet"'), true);
     assert.equal(report.includes("Только «2ГИС»."), true);
-    assert.equal(renderDocument("/sales").includes('aria-label="Проход"'), false);
-    assert.equal(renderDocument("/").includes('aria-label="Проход"'), false);
+    assert.equal(renderDocument("/sales").includes('aria-label="Шаги"'), false);
+    assert.equal(renderDocument("/").includes('aria-label="Шаги"'), false);
     const demo = renderDocument("/demo");
-    assert.equal(demo.includes('aria-label="Проход"'), true);
+    assert.equal(demo.includes('aria-label="Шаги"'), true);
     assert.equal(demo.includes('id="plan"'), true);
     assert.equal(demo.includes('id="sheet"'), true);
     assert.equal(demo.includes("Шесть ответов"), true);
@@ -202,9 +203,9 @@ describe("landing and demo shell", () => {
     });
     const dashboard = renderDocument("/dashboard", source);
     assert.equal(dashboard.includes("«2ГИС»: 2 000 ₽ и 3 звонков за неделю."), true);
-    assert.equal(dashboard.includes(">факт<"), true);
-    assert.equal(dashboard.includes("Потолок и диапазон остаются в неделях выше."), true);
-    assert.equal(renderDocument("/dashboard").includes("Запись за неделю вносится на листе и появляется здесь."), true);
+    assert.equal(dashboard.includes(">Факт<"), true);
+    assert.equal(dashboard.includes("Предел потерь и диапазон звонков — в задачах выше."), true);
+    assert.equal(renderDocument("/dashboard").includes("Запись за неделю появится здесь, когда вы заполните лист."), true);
     assert.match(dashboard, /10 000 ₽/);
     assert.match(dashboard, /6–34/);
     assert.equal(dashboard.includes("замеров нет"), false);
@@ -213,7 +214,7 @@ describe("landing and demo shell", () => {
     assert.equal(report.includes('name="weekSpendRub"'), true);
     assert.equal(report.includes('name="weekCalls"'), true);
     assert.equal(report.includes('name="planWeek"'), true);
-    assert.equal(report.includes("Не названа"), true);
+    assert.equal(report.includes("Не выбрана"), true);
     assert.equal(report.includes('value="4"'), true);
     assert.equal(report.includes("data-drop-week"), true);
     assert.equal(renderDocument("/report").includes("data-drop-week"), false);
@@ -266,12 +267,12 @@ describe("landing and demo shell", () => {
     });
     const sales = renderDocument("/sales", quiet);
     assert.equal(sales.includes(">0 ₽<"), true);
-    assert.equal(sales.includes("Расход за неделю не записан."), true);
+    assert.equal(sales.includes("Расход за неделю пока не записан."), true);
     assert.equal(sales.includes("4 звонков"), false);
     const leads = renderDocument("/leads", quiet);
-    assert.equal(leads.includes("Звонки по этому сценарию не считаются."), true);
+    assert.equal(leads.includes("В этом сценарии звонки не считаем."), true);
     assert.equal(leads.includes("Диапазона для сравнения нет."), true);
-    assert.equal(leads.includes(">без диапазона<"), true);
+    assert.equal(leads.includes(">не считаем<"), true);
 
     const cabinet = briefSource({
       brief: {
@@ -285,18 +286,18 @@ describe("landing and demo shell", () => {
     });
     const cabinetLeads = renderDocument("/leads", cabinet);
     assert.equal(cabinetLeads.includes("Диапазона для сравнения нет."), true);
-    assert.equal(cabinetLeads.includes(">без диапазона<"), true);
+    assert.equal(cabinetLeads.includes(">не считаем<"), true);
     assert.equal(cabinetLeads.includes("11 400"), false);
     const cabinetSales = renderDocument("/sales", cabinet);
     assert.equal(cabinetSales.includes(">11 400 ₽<"), true);
     assert.equal(cabinetSales.includes(">100 000 ₽<"), true);
-    assert.equal(cabinetSales.includes("Расход за неделю не записан."), true);
+    assert.equal(cabinetSales.includes("Расход за неделю пока не записан."), true);
   });
 
   it("opens ready skills on the screens that already show the calculation", () => {
     const html = renderDocument("/skills");
     assert.equal(html.includes("<h1>Навыки</h1>"), true);
-    assert.equal(html.includes('aria-label="Проход"'), false);
+    assert.equal(html.includes('aria-label="Шаги"'), false);
     assert.equal(html.includes("Посчитать"), false);
     assert.equal(html.includes("YCLIENTS"), false);
     assert.equal(/6–34/.test(html), false);
@@ -349,9 +350,9 @@ describe("landing and demo shell", () => {
 
   it("keeps a pasted export as a Metrika fact and leaves the call range on the scenario", () => {
     const plain = renderDocument("/analytics");
-    assert.equal(plain.includes("Выгрузка не вставлена."), true);
+    assert.equal(plain.includes("Файла пока нет."), true);
     const emptyRead = plain.slice(plain.indexOf('id="read"'));
-    assert.equal(emptyRead.includes("Вставленного факта пока нет."), true);
+    assert.equal(emptyRead.includes("Сначала вставьте файл в блок выше."), true);
     assert.equal(emptyRead.includes("только чтение"), true);
     assert.equal(emptyRead.includes("<textarea"), false);
     assert.equal(emptyRead.includes("<button"), false);
@@ -372,13 +373,13 @@ describe("landing and demo shell", () => {
     const traffic = renderDocument("/analytics", source);
     assert.equal(traffic.includes("визиты,12"), true);
     assert.equal(traffic.includes("Яндекс Метрика"), true);
-    assert.equal(traffic.includes(">факт<"), true);
+    assert.equal(traffic.includes(">Факт<"), true);
     assert.match(traffic, /10 000 ₽/);
     assert.equal(traffic.includes("6–34"), false);
     const read = traffic.slice(traffic.indexOf('id="read"'));
     assert.equal(read.includes("визиты,12"), true);
-    assert.equal(read.includes("Это та же вставка, что в выгрузке."), true);
-    assert.equal(read.includes("Кабинет отсюда не запрашивается."), true);
+    assert.equal(read.includes("Тот же файл, что в блоке выше."), true);
+    assert.equal(read.includes("Кабинет мы не открываем."), true);
     assert.equal(read.includes("<textarea"), false);
     assert.equal(read.includes("<button"), false);
     assert.equal(read.includes("YCLIENTS"), false);
@@ -386,7 +387,7 @@ describe("landing and demo shell", () => {
     assert.equal(advisor.includes("визиты,12"), false);
     assert.match(advisor, /6–34/);
     assert.match(advisor, /10 000 ₽/);
-    assert.equal(renderDocument("/dashboard", source).includes("Выгрузка лежит рядом с брифом."), true);
+    assert.equal(renderDocument("/dashboard", source).includes("Есть сохранённая выгрузка."), true);
   });
 
   it("shows the card checklist, the marking reminder and an empty review reply", () => {

@@ -80,7 +80,7 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     title: "Объяснение словами",
     wave: 2,
     status: "ready",
-    note: "Фразы ядра для выбранного сценария. Вызова модели здесь нет.",
+    note: "Откуда взялись цифры выбранного варианта. Модель здесь ничего не дописывает.",
     links: [{ label: "Разбор", path: "/advisor", hash: "explain" }],
   },
   {
@@ -88,7 +88,7 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     title: "Факты собственника",
     wave: 3,
     status: "ready",
-    note: "Вставка выгрузки. Диапазон звонков от неё не меняется.",
+    note: "Файл выгрузки. Диапазон звонков от него не меняется.",
     links: [{ label: "Трафик", path: "/analytics", hash: "export" }],
   },
   {
@@ -96,7 +96,7 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     title: "Чтение кабинетов",
     wave: 4,
     status: "ready",
-    note: "Один коннектор — Яндекс Метрика, только чтение. Токен на экран не вводится.",
+    note: "Яндекс Метрика, только чтение. Токен сюда вводить не нужно.",
     links: [{ label: "Чтение", path: "/analytics", hash: "read" }],
   },
 ];

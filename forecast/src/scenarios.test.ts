@@ -52,7 +52,7 @@ describe("segment A contract", () => {
       test.warnings.some((warning) => warning.includes("прайс")),
       true,
     );
-    assert.equal(test.calls?.label.includes("допущение, не замер"), true);
+    assert.equal(test.calls?.label.includes("Допущение"), true);
     assert.equal(test.calls?.low, 6);
     assert.equal(test.calls?.high, 34);
     const keys = new Set(forecastKeys(forecast));
@@ -97,7 +97,7 @@ describe("segment A contract", () => {
     });
     const hold = withFacts.scenarios.find((scenario) => scenario.id === "hold");
     assert.equal(hold?.calls?.evidence.kind, "fact");
-    assert.equal(hold?.calls?.label.includes("факт прошлого периода"), true);
+    assert.equal(hold?.calls?.label.includes("Факт"), true);
     assert.equal(hold?.lossCeilingRub, 25_000);
 
     const withoutCalls = buildLocalForecast({
@@ -243,7 +243,7 @@ describe("segment A contract", () => {
     assert.equal(test?.calls?.evidence.kind, "assumption");
     assert.equal(test?.calls?.low, 5);
     assert.equal(test?.calls?.high, 26);
-    assert.equal(test?.summary.includes("Строка прайса"), true);
+    assert.equal(test?.summary.includes("Сумма из прайса"), true);
     assert.equal(
       test?.warnings.some((warning) => warning.includes("порог остаётся допущением")),
       false,

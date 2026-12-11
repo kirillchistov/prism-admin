@@ -35,8 +35,9 @@ describe("brief form", () => {
       values({ currentChannel: "yandex_direct", currentSpendRub: "25000", currentCalls: "12" }),
     );
     const html = renderForecast(runBrief(brief));
-    assert.match(html, /25 000 ₽[\s\S]{0,40}факт/);
-    assert.match(html, /12 звонков · факт прошлого периода/);
+    assert.match(html, /25 000 ₽[\s\S]{0,40}Факт/);
+    assert.match(html, /12 звонков/);
+    assert.match(html, />Факт</);
     const plan = renderPlan(runBrief(brief), "hold");
     assert.equal(plan.includes("не увеличивать"), true);
     assert.equal(plan.includes("25 000 ₽"), true);
@@ -47,23 +48,24 @@ describe("brief form", () => {
       values({ currentChannel: "yandex_direct", currentSpendRub: "25000", currentCalls: "0" }),
     );
     assert.equal(brief.currentChannels?.[0]?.callsPerMonth, 0);
-    assert.match(renderForecast(runBrief(brief)), /0 звонков · факт прошлого периода/);
+    assert.match(renderForecast(runBrief(brief)), /0 звонков/);
+    assert.match(renderForecast(runBrief(brief)), />Факт</);
   });
 
   it("does not invent calls when the owner left the count empty", () => {
     const brief = briefFromForm(values({ currentChannel: "yandex_direct", currentSpendRub: "25000" }));
     assert.equal(brief.currentChannels?.[0]?.callsPerMonth, undefined);
     const html = renderForecast(runBrief(brief));
-    assert.match(html, /25 000 ₽[\s\S]{0,80}допущение, не замер/);
-    assert.equal(html.includes("Звонки не считаем."), true);
+    assert.match(html, /25 000 ₽[\s\S]{0,80}Допущение/);
+    assert.equal(html.includes("Звонки здесь не считаем."), true);
   });
 
   it("keeps a cabinet quote as a full-term fact and does not forecast calls", () => {
     const brief = briefFromForm(values({ cabinetPriceRub: "11400", cabinetTermDays: "90" }));
     assert.deepEqual(brief.mapsCabinet, { priceRub: 11_400, termDays: 90 });
     const html = renderForecast(runBrief(brief));
-    assert.match(html, /11 400 ₽[\s\S]{0,40}факт/);
-    assert.equal(html.includes("Звонки не считаем."), true);
+    assert.match(html, /11 400 ₽[\s\S]{0,40}Факт/);
+    assert.equal(html.includes("Звонки здесь не считаем."), true);
     assert.equal(html.includes("3 000 ₽ за"), false);
     const plan = planFor(runBrief(brief), "maps_cabinet");
     assert.equal(plan.weeks.length, 1);

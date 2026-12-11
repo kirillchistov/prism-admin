@@ -9,7 +9,7 @@ describe("plan text for a contractor", () => {
     const text = planPlainText(runBrief({ category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 }), "test_one_channel");
     assert.equal(text.includes("2ГИС"), true);
     assert.equal(text.includes("10 000 ₽"), true);
-    assert.equal(text.includes("допущение, не замер"), true);
+    assert.equal(text.includes("Допущение"), true);
     assert.equal(/romi/i.test(text), false);
     const sheet = text.split("Что записать")[1] ?? "";
     assert.equal(sheet.includes("Только «2ГИС»."), true);

@@ -8,8 +8,8 @@ describe("demo screen", () => {
   it("prints the label next to an assumed spend", () => {
     const html = renderForecast(runBrief({ category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 }));
     assert.equal(html.includes("10 000 ₽"), true);
-    assert.equal(html.includes("допущение, не замер"), true);
-    assert.match(html, /10 000 ₽[\s\S]{0,80}допущение, не замер/);
+    assert.equal(html.includes(">Допущение<"), true);
+    assert.match(html, /10 000 ₽[\s\S]{0,80}Допущение/);
     assert.equal(html.includes("Показать на экранах"), true);
     const chosen = renderForecast(runBrief({ category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 }), "do_not_spend");
     assert.equal(chosen.includes("Сейчас на экранах"), true);
@@ -25,8 +25,8 @@ describe("demo screen", () => {
         twogis: { city: "moscow", priceGroup: 5 },
       }),
     );
-    assert.match(html, /7 637,50 ₽[\s\S]{0,120}бенчмарк/);
-    assert.equal(html.includes("допущение, не замер"), true);
+    assert.match(html, /7 637,50 ₽[\s\S]{0,120}Бенчмарк/);
+    assert.equal(html.includes(">Допущение<"), true);
   });
 
   it("keeps a recorded week beside the plan and leaves the weeks unchanged", () => {
@@ -39,8 +39,8 @@ describe("demo screen", () => {
       }),
       "test_one_channel",
     );
-    assert.match(html, /week-beside[\s\S]*факт[\s\S]*2 000 ₽ и 3 звонков за неделю/);
-    assert.equal(html.includes("Потолок и диапазон остаются в неделях выше."), true);
+    assert.match(html, /week-beside[\s\S]*Факт[\s\S]*2 000 ₽ и 3 звонков за неделю/);
+    assert.equal(html.includes("Предел потерь и диапазон звонков — в задачах выше."), true);
     assert.match(html, /10 000 ₽/);
     assert.match(html, /6–34/);
     const copied = html.split('class="plan-sheet"')[1] ?? "";
@@ -110,7 +110,7 @@ describe("demo screen", () => {
     const tail = html.split("</ol>")[1]?.split('class="plan-sheet"')[0] ?? "";
     assert.equal(tail.includes("2 000 ₽ и 3 звонков за неделю."), true);
     assert.equal(tail.includes("Неделя 9. «2ГИС»: 500 ₽ и 1 звонков за неделю."), true);
-    assert.equal(tail.includes("Потолок и диапазон остаются в неделях выше."), true);
+    assert.equal(tail.includes("Предел потерь и диапазон звонков — в задачах выше."), true);
     assert.equal((html.split('class="plan-sheet"')[1] ?? "").includes("1 500"), false);
     assert.match(html, /10 000 ₽/);
     assert.match(html, /6–34/);

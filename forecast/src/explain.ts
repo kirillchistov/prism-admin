@@ -16,13 +16,13 @@ export interface ExplanationItem {
 function labelFor(tag: ExplanationTag): string {
   switch (tag.kind) {
     case "fact":
-      return "факт";
+      return "Факт";
     case "assumption":
-      return "допущение, не замер";
+      return "Допущение";
     case "benchmark":
-      return `бенчмарк · ${SOURCES[tag.sourceId].title}`;
+      return `Бенчмарк · ${SOURCES[tag.sourceId].title}`;
     case "rule":
-      return "правило, не замер";
+      return "Правило";
   }
 }
 
@@ -60,15 +60,12 @@ export function explainForecast(forecast: LocalForecast): ExplanationItem[] {
     }
 
     for (const line of scenario.lines) {
+      const calls = line.calls;
+      const callText = calls
+        ? `${calls.low === calls.high ? calls.low : `${calls.low}–${calls.high}`} звонков`
+        : "Звонки здесь не считаем.";
       items.push(item(scenario.id, line.name, `Расход ${formatRub(line.spendRub)}.`, line.evidence));
-      items.push(
-        item(
-          scenario.id,
-          line.name,
-          line.calls ? line.calls.label : "Звонки не считаем.",
-          line.calls ? line.calls.evidence : NO_CALLS,
-        ),
-      );
+      items.push(item(scenario.id, line.name, callText, calls ? calls.evidence : NO_CALLS));
     }
   }
 

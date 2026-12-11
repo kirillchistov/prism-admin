@@ -40,16 +40,16 @@ export function renderForecast(forecast: LocalForecast, selectedId: ScenarioId |
 
 function factBlock(text: string, recordIndex: number, reading: string | undefined): string {
   const rule = reading
-    ? `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> ${escapeHtml(reading)}</p>`
+    ? `<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> ${escapeHtml(reading)}</p>`
     : "";
-  return `<p class="week-beside"><span class="tag" data-kind="fact">факт</span> ${escapeHtml(text)} <button type="button" class="btn btn-ghost" data-drop-week="${recordIndex}">Убрать эту запись</button></p>${rule}`;
+  return `<p class="week-beside"><span class="tag" data-kind="fact">Факт</span> ${escapeHtml(text)} <button type="button" class="btn btn-ghost" data-drop-week="${recordIndex}">Убрать эту запись</button></p>${rule}`;
 }
 
 export function renderMeasure(forecast: LocalForecast, scenarioId: ScenarioId): string {
   const rows = measureFor(forecast, scenarioId).lines
     .map((line) => `<tr><td>${escapeHtml(line.field)}</td><td>${escapeHtml(line.how)}</td></tr>`)
     .join("");
-  return `<div class="block-head"><div><h2>Что записать</h2><p class="subhead">Эти записи на следующем брифе становятся фактом.</p></div></div><table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${rows}</tbody></table><p class="subhead">Лист называет поля. Сумму и диапазон звонков он не задаёт заново. Источник звонка в запись не входит.</p>`;
+  return `<div class="block-head"><div><h2>Что записать</h2><p class="subhead">Что внести, чтобы в следующий раз это была ваша цифра.</p></div></div><table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${rows}</tbody></table><p class="subhead">Здесь только поля для записи. Сумму и диапазон звонков лист заново не считает. Источник звонка в расчёт не входит.</p>`;
 }
 
 export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): string {
@@ -73,8 +73,8 @@ export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): str
     .join("");
   const tail =
     forecast.weekFacts.length === 0
-      ? `<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Запись за неделю вносится на листе и появляется здесь.</p>`
-      : `${loose.join("")}<p class="week-beside"><span class="tag" data-kind="rule">правило, не замер</span> Потолок и диапазон остаются в неделях выше.</p>`;
+      ? `<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> Запись за неделю появится здесь, когда вы заполните лист.</p>`
+      : `${loose.join("")}<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> Предел потерь и диапазон звонков — в задачах выше.</p>`;
   const plain = escapeHtml(planPlainText(forecast, scenarioId));
   return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${tail}<pre class="plan-sheet">${plain}</pre></div>`;
 }

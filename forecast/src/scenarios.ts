@@ -25,11 +25,11 @@ import { assertWeekCount, weekFactsFrom, weekReadings, weekWarnings } from "./we
 function evidenceTag(evidence: Evidence): string {
   switch (evidence.kind) {
     case "fact":
-      return "факт прошлого периода";
+      return "Факт";
     case "benchmark":
-      return `бенчмарк · ${SOURCES[evidence.sourceId].title}`;
+      return `Бенчмарк · ${SOURCES[evidence.sourceId].title}`;
     case "assumption":
-      return "допущение, не замер";
+      return "Допущение";
   }
 }
 
@@ -328,7 +328,7 @@ function buildTest(
   );
   const lineWarnings = [
     ...warnings,
-    "Диапазон звонков посчитан из допущения о цене звонка. Это не замер и не ROMI.",
+    "Диапазон посчитан из примерной цены одного звонка. Это оценка, не отчёт из кабинета.",
   ];
   if (channel.caution) {
     lineWarnings.push(channel.caution);
@@ -347,8 +347,8 @@ function buildTest(
     id: "test_one_channel",
     title: "Проверить один канал",
     summary: quotedTwogis
-      ? `Проверить «${channel.name}» на ${spendLabel}. Строка прайса. Остаток бюджета не распределять. Ожидание звонков — допущение, не замер.`
-      : `Проверить «${channel.name}» на ${spendLabel}. Остаток бюджета не распределять. Ожидание звонков — допущение, не замер.`,
+      ? `Проверить «${channel.name}» на ${spendLabel}. Сумма из прайса 2ГИС. Остаток бюджета остаётся у вас. Звонки — оценка, не отчёт.`
+      : `Проверить «${channel.name}» на ${spendLabel}. Остаток бюджета остаётся у вас. Звонки — оценка, не отчёт.`,
     spendRub,
     unspentRub: budgetRub - spendRub,
     lossCeilingRub: spendRub,

@@ -14,8 +14,9 @@ describe("forecast explanation", () => {
     const rows = itemsFor("test_one_channel", forecast);
     assert.equal(rows.length, 2);
     assert.equal(rows[0]?.tag.kind, "assumption");
-    assert.equal(rows[0]?.label, "допущение, не замер");
-    assert.equal(rows[1]?.text.includes("допущение, не замер"), true);
+    assert.equal(rows[0]?.label, "Допущение");
+    assert.equal(rows[1]?.text, "6–34 звонков");
+    assert.equal(rows[1]?.label, "Допущение");
     assert.equal(rows.every((row) => row.label.length > 0), true);
   });
 
@@ -42,7 +43,7 @@ describe("forecast explanation", () => {
     });
     const rows = itemsFor("maps_cabinet", forecast);
     assert.equal(rows[0]?.tag.kind, "fact");
-    assert.equal(rows[1]?.text, "Звонки не считаем.");
+    assert.equal(rows[1]?.text, "Звонки здесь не считаем.");
     assert.equal(rows[1]?.tag.kind, "rule");
   });
 

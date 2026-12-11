@@ -316,7 +316,8 @@ describe("landing and demo shell", () => {
     assert.equal(skillBlock(html, "ads-marking").includes('href="/content#marking"'), true);
     assert.equal(skillBlock(html, "reviews").includes('href="/competitors#review"'), true);
     assert.equal(skillBlock(html, "explain-words").includes('href="/advisor#explain"'), true);
-    const later = skillBlock(html, "owner-facts");
+    assert.equal(skillBlock(html, "owner-facts").includes('href="/analytics#export"'), true);
+    const later = skillBlock(html, "cabinet-read");
     assert.equal(later.includes("href="), false);
     assert.equal(later.includes("<button"), false);
     assert.equal(later.includes("Экран для него ещё не открыт."), true);
@@ -342,6 +343,35 @@ describe("landing and demo shell", () => {
     assert.equal(quietExplain.includes("Рекламу не запускаем. Потолок потерь — 0 ₽."), true);
     assert.equal(quietExplain.includes('data-scenario="do_not_spend" aria-current="true"'), true);
     assert.equal(quietExplain.includes("<textarea"), false);
+  });
+
+  it("keeps a pasted export as a Metrika fact and leaves the call range on the scenario", () => {
+    const plain = renderDocument("/analytics");
+    assert.equal(plain.includes("Выгрузка не вставлена."), true);
+    assert.equal(plain.includes('name="exportText"'), true);
+    assert.equal(/name="exportText"[^>]*value=/.test(plain), false);
+    const saved = decodeSession(
+      encodeSession({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+        exportText: "  визиты,12  ",
+      }),
+    );
+    assert.equal(saved?.exportText, "визиты,12");
+    assert.equal(decodeSession(encodeSession({ brief: saved!.brief, scenarioId: "test_one_channel", exportText: "   " }))?.exportText, undefined);
+    const source = briefSource(saved!);
+    const traffic = renderDocument("/analytics", source);
+    assert.equal(traffic.includes("визиты,12"), true);
+    assert.equal(traffic.includes("Яндекс Метрика"), true);
+    assert.equal(traffic.includes(">факт<"), true);
+    assert.match(traffic, /10 000 ₽/);
+    assert.equal(traffic.includes("6–34"), false);
+    const advisor = renderDocument("/advisor", source);
+    assert.equal(advisor.includes("визиты,12"), false);
+    assert.match(advisor, /6–34/);
+    assert.match(advisor, /10 000 ₽/);
+    assert.equal(renderDocument("/dashboard", source).includes("Выгрузка лежит рядом с брифом."), true);
   });
 
   it("shows the card checklist, the marking reminder and an empty review reply", () => {

@@ -11,12 +11,15 @@ export interface SavedBrief {
   scenarioId: ScenarioId | null;
   /** Absent means a brief the owner submitted. Sample keeps the example banner. */
   origin?: "sample" | "brief";
+  /** Owner paste. The forecast does not read it. */
+  exportText?: string;
 }
 
 export interface ScreenSource {
   brief: LocalBrief;
   scenarioId: ScenarioId | null;
   origin: "sample" | "brief";
+  exportText?: string;
 }
 
 export function sampleSource(): ScreenSource {
@@ -24,7 +27,16 @@ export function sampleSource(): ScreenSource {
 }
 
 export function briefSource(saved: SavedBrief): ScreenSource {
-  return { brief: saved.brief, scenarioId: saved.scenarioId, origin: saved.origin === "sample" ? "sample" : "brief" };
+  const source: ScreenSource = {
+    brief: saved.brief,
+    scenarioId: saved.scenarioId,
+    origin: saved.origin === "sample" ? "sample" : "brief",
+  };
+  const exportText = saved.exportText?.trim();
+  if (exportText) {
+    source.exportText = exportText;
+  }
+  return source;
 }
 
 export function encodeSession(saved: SavedBrief): string {
@@ -45,7 +57,12 @@ export function decodeSession(raw: string | null): SavedBrief | null {
       parsed.scenarioId && SCENARIO_IDS.includes(parsed.scenarioId) && forecast.scenarios.some((item) => item.id === parsed.scenarioId)
         ? parsed.scenarioId
         : null;
-    return { brief: parsed.brief, scenarioId, origin: parsed.origin === "sample" ? "sample" : "brief" };
+    return {
+      brief: parsed.brief,
+      scenarioId,
+      origin: parsed.origin === "sample" ? "sample" : "brief",
+      ...(typeof parsed.exportText === "string" && parsed.exportText.trim() ? { exportText: parsed.exportText.trim() } : {}),
+    };
   } catch {
     return null;
   }

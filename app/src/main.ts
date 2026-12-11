@@ -22,6 +22,16 @@ function writeSource(saved: Parameters<typeof encodeSession>[0]): void {
   sessionStorage.setItem(SESSION_KEY, encodeSession(saved));
 }
 
+function kept(source: ScreenSource, patch: { brief?: ScreenSource["brief"]; scenarioId?: ScreenSource["scenarioId"]; origin?: ScreenSource["origin"]; exportText?: string | null }): Parameters<typeof encodeSession>[0] {
+  const exportText = patch.exportText === undefined ? source.exportText : patch.exportText ?? undefined;
+  return {
+    brief: patch.brief ?? source.brief,
+    scenarioId: patch.scenarioId === undefined ? source.scenarioId : patch.scenarioId,
+    origin: patch.origin ?? source.origin,
+    ...(exportText ? { exportText } : {}),
+  };
+}
+
 function readValues(source: HTMLFormElement): BriefFormValues {
   const data = new FormData(source);
   const read = (name: keyof BriefFormValues) => String(data.get(name) ?? "");
@@ -75,8 +85,9 @@ function bindDemo(): void {
       sheet.innerHTML = "";
     }
     try {
+      const source = readSource();
       const brief = briefFromForm(readValues(form));
-      const recorded = weekRecords(readSource().brief);
+      const recorded = weekRecords(source.brief);
       if (recorded.length > 0) {
         brief.weekCounts = recorded;
       }
@@ -85,7 +96,7 @@ function bindDemo(): void {
       if (!scenario) {
         throw new Error("В прогнозе нет сценария");
       }
-      const saved = { brief, scenarioId: scenario.id, origin: "brief" as const };
+      const saved = kept(source, { brief, scenarioId: scenario.id, origin: "brief" });
       writeSource(saved);
       result.innerHTML = renderForecast(forecast, scenario.id);
       bindChoices(result);
@@ -110,7 +121,7 @@ function bindChoices(root: ParentNode): void {
       if (!forecast.scenarios.some((item) => item.id === scenarioId)) {
         return;
       }
-      writeSource({ brief: source.brief, scenarioId, origin: source.origin });
+      writeSource(kept(source, { scenarioId }));
       showChosen(forecast, scenarioId);
       const current = document.querySelector("#current-scenario");
       const chosen = forecast.scenarios.find((item) => item.id === scenarioId);
@@ -166,7 +177,7 @@ function bindDrop(root: ParentNode): void {
       const source = readSource();
       const brief = withoutWeek(source.brief, recordIndex);
       runBrief(brief);
-      writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
+      writeSource(kept(source, { brief }));
       history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
       paint();
     });
@@ -200,8 +211,35 @@ function bindWeek(): void {
       brief.weekCounts = [...weekRecords(brief), weekCount];
       delete brief.weekCount;
       runBrief(brief);
-      writeSource({ brief, scenarioId: source.scenarioId, origin: source.origin });
+      writeSource(kept(source, { brief }));
       history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
+      paint();
+    } catch (caught) {
+      if (error) {
+        error.textContent = caught instanceof Error ? caught.message : "Не получилось записать";
+      }
+    }
+  });
+}
+
+function bindExport(): void {
+  const form = document.querySelector<HTMLFormElement>("#export-paste");
+  if (!form) {
+    return;
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#export-error");
+    if (error) {
+      error.textContent = "";
+    }
+    try {
+      const text = String(new FormData(form).get("exportText") ?? "").trim();
+      if (!text) {
+        throw new Error("Пустая вставка фактом не становится.");
+      }
+      writeSource(kept(readSource(), { exportText: text }));
+      history.replaceState(null, "", `${location.pathname}${location.search}#export`);
       paint();
     } catch (caught) {
       if (error) {
@@ -245,6 +283,7 @@ function paint(): void {
   bindCopy(document);
   bindDrop(document);
   bindWeek();
+  bindExport();
   bindHints(document);
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);

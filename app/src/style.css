@@ -510,8 +510,8 @@ form.review-form textarea { width: 100%; resize: vertical; }
   cursor: pointer;
 }
 
-#error:empty { display: none; }
-#error { color: #b42318; font-weight: 700; }
+#error:empty, #export-error:empty { display: none; }
+#error, #export-error { color: #b42318; font-weight: 700; }
 
 @media (max-width: 900px) {
   .hero, .cards-3, .split, .shell, form.panel { grid-template-columns: 1fr; }

@@ -3,13 +3,13 @@ export type SkillStatus = "ready" | "next";
 export interface SkillLink {
   label: string;
   path: "/profile" | "/demo" | "/advisor" | "/report" | "/analytics" | "/competitors" | "/content";
-  hash?: "card" | "marking" | "review" | "explain";
+  hash?: "card" | "marking" | "review" | "explain" | "export";
 }
 
 export interface CatalogSkill {
   id: string;
   title: string;
-  wave: 0 | 1 | 2 | 3;
+  wave: 0 | 1 | 2 | 3 | 4;
   status: SkillStatus;
   note: string;
   links: readonly SkillLink[];
@@ -87,6 +87,14 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     id: "owner-facts",
     title: "Факты собственника",
     wave: 3,
+    status: "ready",
+    note: "Вставка выгрузки. Диапазон звонков от неё не меняется.",
+    links: [{ label: "Трафик", path: "/analytics", hash: "export" }],
+  },
+  {
+    id: "cabinet-read",
+    title: "Чтение кабинетов",
+    wave: 4,
     status: "next",
     note: "Имя следующей волны. Экран для него ещё не открыт.",
     links: [],

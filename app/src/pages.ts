@@ -61,8 +61,8 @@ function banner(source: ScreenSource): string {
   if (source.origin === "brief") {
     return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${forget}</p>`;
   }
-  const reset = source.scenarioId !== "test_one_channel" || weekRecords(source.brief).length > 0 ? ` ${forget}` : "";
-  const note = weekRecords(source.brief).length > 0 ? "Запись за неделю лежит в брифе." : "Кабинета и замеров нет.";
+  const reset = source.scenarioId !== "test_one_channel" || weekRecords(source.brief).length > 0 || source.exportText ? ` ${forget}` : "";
+  const note = weekRecords(source.brief).length > 0 ? "Запись за неделю лежит в брифе." : source.exportText ? "Выгрузка лежит рядом с брифом." : "Кабинета и замеров нет.";
   return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${note} ${EXAMPLE}${reset}</p>`;
 }
 
@@ -430,7 +430,10 @@ function traffic(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Трафик", `Пороги читаемого теста для категории «${escapeHtml(label)}».`, "hint-traffic", "Порог без строки прайса — допущение о читаемом тесте. У Яндекс Карт автотест закрыт: срок подписки длиннее горизонта демо.")}
     <section class="block"><div class="block-head"><div><h2>Каналы</h2><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}» отмечает площадку, которую открывает.</p></div></div>
-    <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section></div>`;
+    <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section>
+    <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставка становится фактом с источником «Яндекс Метрика». Диапазон звонков от неё не меняется.</p></div></div>
+      ${view.source.exportText ? `<p class="week-beside">${tag("факт", "fact")} ${escapeHtml(view.source.exportText)} ${tag("источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Выгрузка не вставлена.</p>`}
+      <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section></div>`;
 }
 
 function weekFactNote(forecast: LocalForecast): string {

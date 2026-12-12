@@ -44,6 +44,22 @@ describe("skill catalog", () => {
     }
   });
 
+  it("marks the text wave as drafts that open the content screen", () => {
+    const drafts = skillsByStatus("draft");
+    assert.deepEqual(
+      drafts.map((skill) => [skill.id, skill.wave, skill.links[0]?.path, skill.links[0]?.hash]),
+      [
+        ["local-copy", 5, "/content", "draft"],
+        ["social-local", 5, "/content", "post"],
+        ["card-profile", 5, "/content", "place"],
+      ],
+    );
+    for (const skill of drafts) {
+      assert.equal(skill.links.length, 1, skill.id);
+      assert.equal(/ROMI/i.test(skill.title + skill.note), false);
+    }
+  });
+
   it("leaves the catalog without a following wave name", () => {
     assert.deepEqual(skillsByStatus("next"), []);
     assert.equal(SKILL_CATALOG.some((skill) => skill.title.includes("YCLIENTS")), false);

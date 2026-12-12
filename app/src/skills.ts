@@ -1,15 +1,15 @@
-export type SkillStatus = "ready" | "next";
+export type SkillStatus = "ready" | "next" | "draft";
 
 export interface SkillLink {
   label: string;
   path: "/profile" | "/demo" | "/advisor" | "/report" | "/analytics" | "/competitors" | "/content";
-  hash?: "card" | "marking" | "review" | "explain" | "export" | "read";
+  hash?: "card" | "marking" | "review" | "explain" | "export" | "read" | "draft" | "post" | "place";
 }
 
 export interface CatalogSkill {
   id: string;
   title: string;
-  wave: 0 | 1 | 2 | 3 | 4;
+  wave: 0 | 1 | 2 | 3 | 4 | 5;
   status: SkillStatus;
   note: string;
   links: readonly SkillLink[];
@@ -98,6 +98,30 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
     status: "ready",
     note: "Яндекс Метрика, только чтение. Токен сюда вводить не нужно.",
     links: [{ label: "Чтение", path: "/analytics", hash: "read" }],
+  },
+  {
+    id: "local-copy",
+    title: "Текст для площадки",
+    wave: 5,
+    status: "draft",
+    note: "Черновик из задачи выбранного сценария. Для клиники текст объявления не пишется.",
+    links: [{ label: "Черновик", path: "/content", hash: "draft" }],
+  },
+  {
+    id: "social-local",
+    title: "Пост для точки",
+    wave: 5,
+    status: "draft",
+    note: "Одно сообщение на неделю плана. Календаря на все площадки нет.",
+    links: [{ label: "Пост", path: "/content", hash: "post" }],
+  },
+  {
+    id: "card-profile",
+    title: "Описание точки",
+    wave: 5,
+    status: "draft",
+    note: "Только то, что уже есть в брифе. Адрес и услуги описание не дописывает.",
+    links: [{ label: "Описание", path: "/content", hash: "place" }],
   },
 ];
 

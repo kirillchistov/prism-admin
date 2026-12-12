@@ -395,6 +395,7 @@ p { margin: 0; }
 .tag[data-kind="rule"] { background: #fff4e5; color: #93370d; }
 .tag[data-kind="assumption"] { background: #f2f4f7; color: #344054; }
 .tag[data-kind="example"] { background: #efeaff; color: #5925dc; }
+.tag[data-kind="draft"] { background: #f4f3ff; color: #3e1c96; }
 
 form.panel {
   display: grid;

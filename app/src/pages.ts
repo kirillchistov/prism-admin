@@ -554,7 +554,7 @@ function competitors(view: ScreenView): string {
     ${reviewForm(view)}</div>`;
 }
 
-function skillList(status: "ready" | "next"): string {
+function skillList(status: "ready" | "next" | "draft"): string {
   return skillsByStatus(status)
     .map((skill) => {
       const links =
@@ -576,7 +576,25 @@ function skills(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Навыки", "Навык открывает экран, где расчёт уже есть.", "hint-skills", "Навык берёт тот же бриф. Нового вопроса, новой суммы и нового диапазона здесь нет.")}
     <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Открывают готовый экран.</p></div></div><ul class="skill-list">${skillList("ready")}</ul></section>
+    <section class="block"><div class="block-head"><div><h2>Черновики</h2><p class="subhead">Помечены как черновик. Диапазон звонков они не заменяют.</p></div></div><ul class="skill-list">${skillList("draft")}</ul></section>
     ${later}</div>`;
+}
+
+function planTask(view: ScreenView): string {
+  return planFor(view.forecast, view.scenario.id).weeks[0]?.text ?? "";
+}
+
+function draftCopy(view: ScreenView): string {
+  return view.source.brief.category === "clinic" ? MEDICAL_AD_WARNING : planTask(view);
+}
+
+function rangeBeside(view: ScreenView): string {
+  const calls = view.scenario.calls;
+  if (!calls) {
+    return "Звонки в этом сценарии не считаем.";
+  }
+  const range = calls.low === calls.high ? String(calls.low) : `${calls.low}–${calls.high}`;
+  return `Диапазон сценария: ${range} звонков.`;
 }
 
 function content(view: ScreenView): string {
@@ -585,7 +603,14 @@ function content(view: ScreenView): string {
     <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений здесь не пишем.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section>
     <section id="marking" class="block"><div class="block-head"><div><h2>Маркировка</h2><p class="subhead">Что взять из кабинета и ОРД, чтобы пометить рекламу.</p></div></div>
       <ul><li>Пометка «реклама»</li><li>Токен erid</li></ul>
-      ${view.source.brief.category === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : ""}</section></div>`;
+      ${view.source.brief.category === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : ""}</section>
+    <section id="draft" class="block"><div class="block-head"><div><h2>Текст для площадки</h2><p class="subhead">Черновик из задачи выбранного сценария. Диапазон звонков он не заменяет.</p></div></div>
+      <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(draftCopy(view))}</p>
+      <p class="subhead">${escapeHtml(rangeBeside(view))}</p></section>
+    <section id="post" class="block"><div class="block-head"><div><h2>Пост для точки</h2><p class="subhead">Одно сообщение на неделю плана. Календаря на все площадки нет.</p></div></div>
+      <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(view.source.brief.category === "clinic" ? MEDICAL_AD_WARNING : `На эту неделю. ${planTask(view)}`)}</p></section>
+    <section id="place" class="block"><div class="block-head"><div><h2>Описание точки</h2><p class="subhead">Только то, что уже есть в брифе. Адрес, часы и услуги описание не дописывает.</p></div></div>
+      <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(CATEGORY_LABELS[view.source.brief.category])}. Сценарий «${escapeHtml(view.scenario.title)}».</p></section></div>`;
 }
 
 function profileRecords(view: ScreenView): string {

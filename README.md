@@ -1,6 +1,6 @@
 # PriSMB
 
-Репозиторий продукта. Документы, расчётное ядро и тонкий экран того же расчёта.
+Репозиторий продукта. Документы, расчётное ядро и тонкий демо-экран дашборда.
 
 - `docs/` — краткий PRD и основные шаги
 -- Очередь итераций: [docs/prismb-prd-iterations.md](docs/prismb-prd-iterations.md)
@@ -20,7 +20,7 @@
 -- Текст подрядчику: [docs/prismb-prd-step-20.md](docs/prismb-prd-step-20.md)
 -- Демо: [docs/prismb-prd-step-21.md](docs/prismb-prd-step-21.md)
 -- Неделя: [docs/prismb-prd-step-25.md](docs/prismb-prd-step-25.md), [docs/prismb-prd-step-26.md](docs/prismb-prd-step-26.md).
--- Каталог: [docs/prismb-prd-step-27.md](docs/prismb-prd-step-27.md), [docs/prismb-prd-step-28.md](docs/prismb-prd-step-28.md), [docs/prismb-prd-step-29.md](docs/prismb-prd-step-29.md), [docs/prismb-prd-step-30.md](docs/prismb-prd-step-30.md), [docs/prismb-prd-step-31.md](docs/prismb-prd-step-31.md).
+-- Каталог: [docs/prismb-prd-step-27.md](docs/prismb-prd-step-27.md), [docs/prismb-prd-step-28.md](docs/prismb-prd-step-28.md), [docs/prismb-prd-step-29.md](docs/prismb-prd-step-29.md), [docs/prismb-prd-step-30.md](docs/prismb-prd-step-30.md), [docs/prismb-prd-step-31.md](docs/prismb-prd-step-31.md), [docs/prismb-prd-step-32.md](docs/prismb-prd-step-32.md).
 
 - `forecast/` — ядро на TypeScript, без React. Считает звонки для сегмента А. Из корня: `make test` и `make check`. Один раз `make hooks` ставит эти же команды перед коммитом.
 

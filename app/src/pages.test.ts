@@ -324,6 +324,11 @@ describe("landing and demo shell", () => {
     assert.equal(read.includes("<button"), false);
     assert.equal(html.includes("Экран для него ещё не открыт."), false);
     assert.equal(html.includes("<h2>Дальше</h2>"), false);
+    assert.equal(html.includes("<h2>Черновики</h2>"), true);
+    assert.equal(skillBlock(html, "local-copy").includes('href="/content#draft"'), true);
+    assert.equal(skillBlock(html, "social-local").includes('href="/content#post"'), true);
+    assert.equal(skillBlock(html, "card-profile").includes('href="/content#place"'), true);
+    assert.equal(html.includes("Посчитать"), false);
   });
 
   it("shows the kernel explanation for the chosen scenario and leaves a model call out", () => {
@@ -437,6 +442,25 @@ describe("landing and demo shell", () => {
     assert.equal(content.includes("erid"), true);
     assert.equal(content.includes("не готовит"), true);
     assert.equal(content.includes("Заголовок"), false);
+    const draft = content.slice(content.indexOf('id="draft"'), content.indexOf('id="post"'));
+    assert.equal(draft.includes(">Черновик<"), true);
+    assert.equal(draft.includes("Запустить только"), true);
+    assert.match(draft, /6–34/);
+    assert.equal(draft.includes("<textarea"), false);
+    assert.equal(draft.includes("Спросить"), false);
+    const quiet = renderDocument(
+      "/content",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 },
+        scenarioId: "do_not_spend",
+      }),
+    );
+    const quietDraft = quiet.slice(quiet.indexOf('id="draft"'), quiet.indexOf('id="post"'));
+    assert.equal(quietDraft.includes("Рекламу не запускать"), true);
+    assert.equal(quietDraft.includes("10 000"), false);
+    const place = content.slice(content.indexOf('id="place"'));
+    assert.equal(place.includes("Оптика. Сценарий «Проверить один канал»."), true);
+    assert.equal(place.includes("<textarea"), false);
     const clinic = renderDocument(
       "/content",
       briefSource({
@@ -445,6 +469,9 @@ describe("landing and demo shell", () => {
       }),
     );
     assert.equal(clinic.includes("Тексты для медуслуг этот шаг не готовит"), true);
+    const clinicDraft = clinic.slice(clinic.indexOf('id="draft"'), clinic.indexOf('id="post"'));
+    assert.equal(clinicDraft.includes("Тексты для медуслуг этот шаг не готовит"), true);
+    assert.equal(clinicDraft.includes("Запустить только"), false);
   });
 
   it("opens every former section", () => {

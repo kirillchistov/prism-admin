@@ -4,6 +4,8 @@ import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { APP_ROUTES, appHref, pageFromPath } from "./routes.ts";
 import { skillsByStatus } from "./skills.ts";
 import type { PageId } from "./routes.ts";
+import { DEMO_CLIENTS, demoClient } from "./demos.ts";
+import type { DemoClient } from "./demos.ts";
 import { sampleSource } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
 
@@ -132,6 +134,7 @@ function landing(): string {
       <div class="cta-row">
         <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Проверить свой план</a>
         <a class="btn btn-ghost" href="${appHref("/dashboard")}">Смотреть пример</a>
+        <a class="btn btn-ghost" href="${appHref("/clients")}">Три клиента</a>
       </div>
       <div class="stage">
         <div class="rail" aria-hidden="true">
@@ -364,6 +367,25 @@ function spendCaption(view: ScreenView): string {
   }
 }
 
+function onboard(view: ScreenView, page: "dashboard" | "advisor" | "report" | "content"): string {
+  const client = demoClient(view.source);
+  if (!client) {
+    return "";
+  }
+  const steps = [
+    { page: "dashboard" as const, label: "Решение", href: appHref("/dashboard") },
+    { page: "advisor" as const, label: "Почему", href: appHref("/advisor") },
+    { page: client.third.page, label: client.third.label, href: `${appHref(client.third.path)}#${client.third.hash}` },
+  ];
+  const items = steps
+    .map((step) => {
+      const current = step.page === page ? ` aria-current="step"` : "";
+      return `<li><a href="${step.href}"${current}>${escapeHtml(step.label)}</a></li>`;
+    })
+    .join("");
+  return `<section class="pass onboard" aria-label="Онбординг"><p class="subhead">${escapeHtml(client.value)}</p><ol>${items}</ol></section>`;
+}
+
 function dashboard(view: ScreenView): string {
   const spend = spendItem(view);
   const calls = scenarioItems(view).find((entry) => entry.text.includes("звонк") || entry.text.startsWith("Звонки"));
@@ -379,6 +401,7 @@ function dashboard(view: ScreenView): string {
     ? `${tag(calls.label, calls.tag.kind)} ${escapeHtml(calls.text)}`
     : `${RULE} В этом сценарии звонки не считаем.`;
   return `<div class="screen">${banner(view.source)}
+    ${onboard(view, "dashboard")}
     ${renderPass("dashboard", view.source)}
     <header class="page-head"><div class="block-head"><div><h1>${escapeHtml(title)}</h1><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}»: бюджет, сумма на рекламу и звонки.</p></div>${hintButton("hint-scenario")}</div>${hintBody("hint-scenario", escapeHtml(view.scenario.summary))}</header>
     <section class="kpis">
@@ -499,6 +522,7 @@ function weekForm(view: ScreenView): string {
 
 function report(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
+    ${onboard(view, "report")}
     ${renderPass("report", view.source)}
     ${screenHead("Недельный отчёт", `Что сделать по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
     <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Задачи на неделю для подрядчика.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
@@ -507,6 +531,7 @@ function report(view: ScreenView): string {
 
 function advisor(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
+    ${onboard(view, "advisor")}
     ${renderPass("advisor", view.source)}
     ${screenHead("Разбор", `Варианты по брифу. Сейчас выбран «<strong id="current-scenario">${escapeHtml(view.scenario.title)}</strong>».`, "hint-advisor", "Кнопка «Показать на экранах» ставит этот вариант на дашборд и в отчёт.")}
     <section id="explain" class="stack"><div class="block-head"><div><h2>Объяснение</h2><p class="subhead">Откуда взялись цифры. Новых сумм здесь нет.</p></div></div>${renderForecast(view.forecast, view.scenario.id)}</section>
@@ -599,6 +624,7 @@ function rangeBeside(view: ScreenView): string {
 
 function content(view: ScreenView): string {
   return `<div class="screen">
+    ${onboard(view, "content")}
     ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» считает звонки и просит назвать источник.`, "hint-content", "Тексты объявлений здесь не пишем. В плане на неделю записано, что внести: звонки и источник.")}
     <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений здесь не пишем.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section>
     <section id="marking" class="block"><div class="block-head"><div><h2>Маркировка</h2><p class="subhead">Что взять из кабинета и ОРД, чтобы пометить рекламу.</p></div></div>
@@ -611,6 +637,29 @@ function content(view: ScreenView): string {
       <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(view.source.brief.category === "clinic" ? MEDICAL_AD_WARNING : `На эту неделю. ${planTask(view)}`)}</p></section>
     <section id="place" class="block"><div class="block-head"><div><h2>Описание точки</h2><p class="subhead">Только то, что уже есть в брифе. Адрес, часы и услуги описание не дописывает.</p></div></div>
       <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(CATEGORY_LABELS[view.source.brief.category])}. Сценарий «${escapeHtml(view.scenario.title)}».</p></section></div>`;
+}
+
+function clientCard(client: DemoClient): string {
+  const forecast = runBrief(client.brief);
+  const scenario = forecast.scenarios.find((item) => item.id === "test_one_channel") ?? forecast.scenarios[0];
+  if (!scenario) {
+    return "";
+  }
+  const line = scenario.lines[0];
+  const channel = line?.name ?? "Канала нет";
+  const calls = scenario.calls?.label ?? "Звонки здесь не считаем.";
+  const warning = client.id === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : "";
+  return `<article class="block" data-demo="${client.id}"><div class="block-head"><div><h2>Пример для клиента «${escapeHtml(CATEGORY_LABELS[client.brief.category])}»</h2><p class="subhead">${escapeHtml(client.value)}</p></div></div>
+    <p>${escapeHtml(scenario.title)}. ${escapeHtml(channel)}. ${escapeHtml(formatRub(scenario.spendRub))}. ${escapeHtml(calls)}</p>
+    <p class="subhead">Остаётся ${escapeHtml(formatRub(scenario.unspentRub))}.</p>
+    ${warning}
+    <a class="btn" href="${appHref("/dashboard")}?demo=${client.id}">Открыть пример</a></article>`;
+}
+
+function clients(view: ScreenView): string {
+  return `<div class="screen">${banner(view.source)}
+    ${screenHead("Три клиента", "Сегмент А. Один бюджет месяца, три разных решения.", "hint-clients", "Цифры на карточках считает то же ядро, что и остальные экраны. Новой суммы здесь нет.")}
+    <div class="stack">${DEMO_CLIENTS.map((client) => clientCard(client)).join("")}</div></div>`;
 }
 
 function profileRecords(view: ScreenView): string {
@@ -672,6 +721,8 @@ function pageBody(page: PageId, source: ScreenSource): string {
       return content(view as ScreenView);
     case "skills":
       return skills(view as ScreenView);
+    case "clients":
+      return clients(view as ScreenView);
     case "profile":
       return profile(view as ScreenView);
   }

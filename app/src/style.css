@@ -290,6 +290,8 @@ p { margin: 0; }
 
 .pass a[aria-current="step"]::before { color: #1849a9; }
 
+.onboard .subhead { margin: 0.15rem 0.65rem 0.45rem; }
+
 .kpis, .split { display: grid; gap: 0.8rem; }
 
 .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }

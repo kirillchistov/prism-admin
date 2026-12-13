@@ -5,6 +5,7 @@ export const APP_ROUTES = [
   { path: "/analytics", id: "traffic", label: "Трафик", group: "Аналитика" },
   { path: "/report", id: "report", label: "Недельный отчёт", group: "Аналитика" },
   { path: "/advisor", id: "advisor", label: "Разбор", group: "Инструменты" },
+  { path: "/clients", id: "clients", label: "Клиенты", group: "Инструменты" },
   { path: "/demo", id: "demo", label: "Бриф", group: "Инструменты" },
   { path: "/skills", id: "skills", label: "Навыки", group: "Инструменты" },
   { path: "/competitors", id: "competitors", label: "Конкуренты", group: "Инструменты" },

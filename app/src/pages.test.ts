@@ -31,6 +31,7 @@ describe("landing and demo shell", () => {
   it("sends the landing into the brief and shows the sample test with its label", () => {
     const landing = renderDocument("/");
     assert.equal(landing.includes('href="/demo"'), true);
+    assert.equal(landing.includes('href="/clients"'), true);
     assert.equal(landing.includes("звонки"), true);
     assert.match(landing, /10 000 ₽/);
     assert.match(landing, /6–34/);
@@ -472,6 +473,49 @@ describe("landing and demo shell", () => {
     const clinicDraft = clinic.slice(clinic.indexOf('id="draft"'), clinic.indexOf('id="post"'));
     assert.equal(clinicDraft.includes("Тексты для медуслуг этот шаг не готовит"), true);
     assert.equal(clinicDraft.includes("Запустить только"), false);
+  });
+
+  it("shows three segment A clients and walks the sample to its value", () => {
+    const html = renderDocument("/clients");
+    assert.equal(html.includes("<h1>Три клиента</h1>"), true);
+    assert.equal(html.includes('aria-label="Шаги"'), false);
+    assert.equal(html.includes("Посчитать"), false);
+    const optics = html.slice(html.indexOf('data-demo="optics"'), html.indexOf('data-demo="clinic"'));
+    assert.equal(optics.includes("2ГИС"), true);
+    assert.equal(optics.includes("10 000 ₽"), true);
+    assert.match(optics, /6–34/);
+    assert.equal(optics.includes('href="/dashboard?demo=optics"'), true);
+    const clinic = html.slice(html.indexOf('data-demo="clinic"'), html.indexOf('data-demo="autoservice"'));
+    assert.equal(clinic.includes("Тексты для медуслуг этот шаг не готовит"), true);
+    assert.equal(clinic.includes("Авито"), false);
+    const autoservice = html.slice(html.indexOf('data-demo="autoservice"'));
+    assert.equal(autoservice.includes(">Авито<"), false);
+    assert.equal(autoservice.includes("Авито"), true);
+    assert.equal(autoservice.includes("8 000 ₽"), true);
+    assert.match(autoservice, /4–20/);
+
+    const dash = renderDocument("/dashboard");
+    assert.equal(dash.includes('aria-label="Онбординг"'), true);
+    assert.equal(dash.includes("одна проверка, остальное остаётся у вас."), true);
+    assert.equal(dash.includes('href="/report#plan"'), true);
+    const own = renderDocument(
+      "/dashboard",
+      briefSource({
+        brief: { category: "clinic", monthlyBudgetRub: 3_000, horizonWeeks: 8 },
+        scenarioId: "do_not_spend",
+      }),
+    );
+    assert.equal(own.includes('aria-label="Онбординг"'), false);
+    const clinicDash = renderDocument(
+      "/dashboard",
+      briefSource({
+        brief: { category: "clinic", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(clinicDash.includes('href="/content#draft"'), true);
+    assert.equal(clinicDash.includes("Текст объявления для медуслуг"), true);
   });
 
   it("opens every former section", () => {

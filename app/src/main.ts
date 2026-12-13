@@ -4,6 +4,7 @@ import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderDocument, renderPass } from "./pages.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
+import { demoClientById } from "./demos.ts";
 import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
 
@@ -276,6 +277,15 @@ function bindHints(root: ParentNode): void {
 function paint(): void {
   if (!app) {
     return;
+  }
+  const requested = demoClientById(new URLSearchParams(location.search).get("demo"));
+  if (requested) {
+    const forecast = runBrief(requested.brief);
+    const scenario = forecast.scenarios.find((item) => item.id === "test_one_channel") ?? forecast.scenarios[0];
+    if (scenario) {
+      writeSource({ brief: requested.brief, scenarioId: scenario.id, origin: "sample" });
+      history.replaceState(null, "", `${location.pathname}${location.hash}`);
+    }
   }
   app.innerHTML = renderDocument(location.pathname, readSource());
   bindDemo();

@@ -681,6 +681,18 @@ function profile(view: ScreenView): string {
   const calls = view.scenario.calls?.label ?? "в этом сценарии не считаем";
   return `<div class="screen">${banner(view.source)}
     ${screenHead("Профиль", "Ответы, по которым собраны экраны.", "hint-profile", `Сценарий «${escapeHtml(view.scenario.title)}». ${escapeHtml(calls)}`)}
+    <section id="account" class="block"><div class="block-head"><div><h2>Аккаунт</h2><p class="subhead">Почта и пароль хранятся в уже подключённой базе. Расчёт от входа не меняется.</p></div></div>
+      <p id="account-who" class="subhead">Вход не выполнен.</p>
+      <form id="sign-in" class="review-form">
+        <label>Почта<input name="email" type="email" autocomplete="username" required /></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required minlength="8" /></label>
+        <p id="account-error" class="subhead"></p>
+        <div class="account-actions">
+          <button class="btn" type="submit">Войти</button>
+          <button class="btn btn-ghost" id="sign-up" type="button">Создать аккаунт</button>
+          <button class="btn btn-ghost" id="sign-out" type="button" hidden>Выйти</button>
+        </div>
+      </form></section>
     <section class="block">
       <dl class="facts">
         <div><dt>Точки</dt><dd>${escapeHtml(CATEGORY_LABELS[brief.category])}</dd></div>

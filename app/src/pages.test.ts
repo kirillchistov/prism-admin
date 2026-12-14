@@ -22,10 +22,22 @@ describe("landing and demo shell", () => {
       assert.equal(html.includes("327%"), false, path);
       assert.equal(html.includes("9 900"), false, path);
       assert.equal(html.includes("24 900"), false, path);
-      assert.equal(html.includes("Войти"), false, path);
+      assert.equal(html.includes("Войти"), path === "/profile", path);
       assert.equal(html.includes("Атлант"), false, path);
       assert.equal(/ROI/i.test(html), false, path);
     }
+  });
+
+  it("keeps an account on the profile and leaves the calculation open", () => {
+    const profile = renderDocument("/profile");
+    assert.equal(profile.includes('id="sign-in"'), true);
+    assert.equal(profile.includes('type="password"'), true);
+    assert.equal(profile.includes("Создать аккаунт"), true);
+    assert.equal(profile.includes("Расчёт от входа не меняется."), true);
+    assert.equal(profile.includes("DATABASE_URL"), false);
+    const dashboard = renderDocument("/dashboard");
+    assert.equal(dashboard.includes('id="sign-in"'), false);
+    assert.equal(dashboard.includes("Войти"), false);
   });
 
   it("sends the landing into the brief and shows the sample test with its label", () => {

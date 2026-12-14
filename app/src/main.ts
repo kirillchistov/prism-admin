@@ -274,6 +274,130 @@ function bindHints(root: ParentNode): void {
   }
 }
 
+interface AccountResult {
+  data?: { user?: { email?: string | null } | null } | null;
+  error?: { message?: string } | null;
+}
+
+function accountMessage(error: { message?: string } | null | undefined): string {
+  const message = error?.message ?? "";
+  if (/origin|trusted/i.test(message)) {
+    return "Этот адрес ещё не разрешён для входа.";
+  }
+  if (/password|invalid|credential|user not found/i.test(message)) {
+    return "Почта или пароль не подошли.";
+  }
+  return "Вход не сохранился. Попробуйте ещё раз.";
+}
+
+function userEmail(result: AccountResult): string {
+  return result.data?.user?.email?.trim() ?? "";
+}
+
+function bindAccount(): void {
+  const form = document.querySelector<HTMLFormElement>("#sign-in");
+  const who = document.querySelector<HTMLElement>("#account-who");
+  const error = document.querySelector<HTMLElement>("#account-error");
+  const signUp = document.querySelector<HTMLButtonElement>("#sign-up");
+  const signOut = document.querySelector<HTMLButtonElement>("#sign-out");
+  if (!form || !who || !error || !signUp || !signOut) {
+    return;
+  }
+  const fields = [...form.querySelectorAll<HTMLInputElement>("input")];
+  const labels = [...form.querySelectorAll<HTMLLabelElement>("label")];
+  const submit = form.querySelector<HTMLButtonElement>("[type=submit]");
+  const clientUrl = import.meta.env.VITE_NEON_AUTH_URL;
+  if (typeof clientUrl !== "string" || clientUrl.trim() === "") {
+    who.textContent = "Вход ещё не подключён.";
+    for (const field of fields) {
+      field.disabled = true;
+    }
+    if (submit) {
+      submit.disabled = true;
+    }
+    signUp.disabled = true;
+    return;
+  }
+  void import("./account.ts").then(({ accountClient }) => {
+    const client = accountClient();
+    if (!client) {
+      return;
+    }
+    const show = (email: string) => {
+      const signedIn = email.length > 0;
+      who.textContent = signedIn ? email : "Вход не выполнен.";
+      for (const label of labels) {
+        label.hidden = signedIn;
+      }
+      for (const field of fields) {
+        field.hidden = signedIn;
+        field.disabled = signedIn;
+      }
+      if (submit) {
+        submit.hidden = signedIn;
+      }
+      signUp.hidden = signedIn;
+      signOut.hidden = !signedIn;
+      if (signedIn) {
+        error.textContent = "";
+      }
+    };
+    const read = () => {
+      const data = new FormData(form);
+      return {
+        email: String(data.get("email") ?? "").trim(),
+        password: String(data.get("password") ?? ""),
+      };
+    };
+    void client.getSession().then((result: AccountResult) => {
+      show(userEmail(result));
+    }).catch(() => {
+      error.textContent = accountMessage(null);
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      const { email, password } = read();
+      void client.signIn.email({ email, password }).then((result: AccountResult) => {
+        if (result.error) {
+          error.textContent = accountMessage(result.error);
+          return;
+        }
+        show(userEmail(result) || email);
+        form.reset();
+      }).catch(() => {
+        error.textContent = accountMessage(null);
+      });
+    });
+    signUp.addEventListener("click", () => {
+      error.textContent = "";
+      const { email, password } = read();
+      if (!form.reportValidity()) {
+        return;
+      }
+      const name = email.split("@")[0] || email;
+      void client.signUp.email({ email, password, name }).then((result: AccountResult) => {
+        if (result.error) {
+          error.textContent = accountMessage(result.error);
+          return;
+        }
+        show(userEmail(result) || email);
+        form.reset();
+      }).catch(() => {
+        error.textContent = accountMessage(null);
+      });
+    });
+    signOut.addEventListener("click", () => {
+      error.textContent = "";
+      void client.signOut().then(() => {
+        show("");
+      }).catch(() => {
+        error.textContent = accountMessage(null);
+      });
+    });
+  });
+}
+
 function paint(): void {
   if (!app) {
     return;
@@ -295,6 +419,7 @@ function paint(): void {
   bindWeek();
   bindExport();
   bindHints(document);
+  bindAccount();
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     sessionStorage.removeItem(SESSION_KEY);
     paint();

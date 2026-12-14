@@ -9,5 +9,8 @@
   },
   "devDependencies": {
     "vite": "^7.2.7"
+  },
+  "dependencies": {
+    "@neon/neon-js": "^0.10.2"
   }
 }

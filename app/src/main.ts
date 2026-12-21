@@ -10,9 +10,31 @@ import type { ScreenSource } from "./session.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
 
+function readRaw(): string | null {
+  try {
+    const local = localStorage.getItem(SESSION_KEY);
+    if (local) {
+      return local;
+    }
+    const session = sessionStorage.getItem(SESSION_KEY);
+    if (!session) {
+      return null;
+    }
+    localStorage.setItem(SESSION_KEY, session);
+    sessionStorage.removeItem(SESSION_KEY);
+    return session;
+  } catch {
+    try {
+      return sessionStorage.getItem(SESSION_KEY);
+    } catch {
+      return null;
+    }
+  }
+}
+
 function readSource(): ScreenSource {
   try {
-    const saved = decodeSession(sessionStorage.getItem(SESSION_KEY));
+    const saved = decodeSession(readRaw());
     return saved ? briefSource(saved) : sampleSource();
   } catch {
     return sampleSource();
@@ -20,16 +42,33 @@ function readSource(): ScreenSource {
 }
 
 function writeSource(saved: Parameters<typeof encodeSession>[0]): void {
-  sessionStorage.setItem(SESSION_KEY, encodeSession(saved));
+  const raw = encodeSession(saved);
+  try {
+    localStorage.setItem(SESSION_KEY, raw);
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    sessionStorage.setItem(SESSION_KEY, raw);
+  }
 }
 
-function kept(source: ScreenSource, patch: { brief?: ScreenSource["brief"]; scenarioId?: ScreenSource["scenarioId"]; origin?: ScreenSource["origin"]; exportText?: string | null }): Parameters<typeof encodeSession>[0] {
+function forgetSource(): void {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // The tab can still drop the session copy.
+  }
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
+function kept(source: ScreenSource, patch: { brief?: ScreenSource["brief"]; scenarioId?: ScreenSource["scenarioId"]; origin?: ScreenSource["origin"]; exportText?: string | null; usefulness?: ScreenSource["usefulness"] }): Parameters<typeof encodeSession>[0] {
   const exportText = patch.exportText === undefined ? source.exportText : patch.exportText ?? undefined;
+  const usefulness = patch.usefulness === undefined ? source.usefulness : patch.usefulness;
   return {
     brief: patch.brief ?? source.brief,
     scenarioId: patch.scenarioId === undefined ? source.scenarioId : patch.scenarioId,
     origin: patch.origin ?? source.origin,
     ...(exportText ? { exportText } : {}),
+    ...(usefulness ? { usefulness } : {}),
   };
 }
 
@@ -203,6 +242,7 @@ function bindWeek(): void {
         spend: String(data.get("weekSpendRub") ?? ""),
         calls: String(data.get("weekCalls") ?? ""),
         planWeek: String(data.get("planWeek") ?? ""),
+        callSource: String(data.get("callSource") ?? ""),
       });
       const source = readSource();
       const brief = { ...source.brief };
@@ -247,6 +287,31 @@ function bindExport(): void {
         error.textContent = caught instanceof Error ? caught.message : "Не получилось записать";
       }
     }
+  });
+}
+
+function readScore(button: Element): 1 | 2 | 3 | 4 | 5 | null {
+  const score = Number(button.getAttribute("data-useful"));
+  if (score === 1 || score === 2 || score === 3 || score === 4 || score === 5) {
+    return score;
+  }
+  return null;
+}
+
+function bindUsefulness(): void {
+  const box = document.querySelector("#usefulness");
+  if (!box) {
+    return;
+  }
+  box.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("button[data-useful]") : null;
+    const score = button ? readScore(button) : null;
+    if (!score) {
+      return;
+    }
+    writeSource(kept(readSource(), { usefulness: score }));
+    history.replaceState(null, "", `${location.pathname}${location.search}#useful`);
+    paint();
   });
 }
 
@@ -418,10 +483,11 @@ function paint(): void {
   bindDrop(document);
   bindWeek();
   bindExport();
+  bindUsefulness();
   bindHints(document);
   bindAccount();
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
-    sessionStorage.removeItem(SESSION_KEY);
+    forgetSource();
     paint();
   });
   const target = location.hash.replace(/^#/, "");

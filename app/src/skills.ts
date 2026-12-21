@@ -37,7 +37,7 @@ export const SKILL_CATALOG: readonly CatalogSkill[] = [
   },
   {
     id: "week-sheet",
-    title: "Лист, чтение и текст подрядчику",
+    title: "Чеклист, чтение и текст подрядчику",
     wave: 0,
     status: "ready",
     note: "Запись недели, строка чтения и текст, который можно отдать.",

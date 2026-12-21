@@ -6,5 +6,5 @@ export function planPlainText(forecast: LocalForecast, scenarioId: ScenarioId): 
   const plan = planFor(forecast, scenarioId);
   const weeks = plan.weeks.map((week) => `Неделя ${week.week}. ${week.text}`);
   const sheet = measureFor(forecast, scenarioId).lines.map((line) => `${line.field}. ${line.how}`);
-  return [plan.title, ...weeks, "", "Что записать", ...sheet].join("\n");
+  return [plan.title, ...weeks, "", "Чеклист", ...sheet].join("\n");
 }

@@ -24,7 +24,7 @@ function measureDoNotSpend(scenario: LocalScenario): MeasureSheet {
   return sheet(scenario, [
     { field: "Звонки", how: "Число за неделю." },
     { field: "Источник", how: SOURCE },
-    { field: "Площадка", how: "Площадок в листе нет." },
+    { field: "Площадка", how: "Площадок в чеклисте нет." },
   ]);
 }
 
@@ -55,7 +55,7 @@ function measureCabinet(scenario: LocalScenario): MeasureSheet {
   return sheet(scenario, [
     { field: "Оплата", how: "Весь срок кабинета, не отдельная неделя." },
     { field: "Звонки", how: "Факт можно записать. В прогноз сценария он не входит." },
-    { field: "Площадка", how: "Другую площадку лист не подставляет." },
+    { field: "Площадка", how: "Другую площадку чеклист не подставляет." },
   ]);
 }
 

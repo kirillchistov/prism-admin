@@ -104,6 +104,22 @@ describe("brief form", () => {
     });
     assert.equal(weekCountFromFields({ channel: "twogis", spend: "", calls: "", planWeek: "2" }), undefined);
     assert.throws(() => weekCountFromFields({ channel: "twogis", spend: "1", calls: "", planWeek: "0" }), /от 1/);
+    assert.deepEqual(weekCountFromFields({ channel: "twogis", spend: "2000", calls: "8", callSource: "" }), {
+      channel: "twogis",
+      spendRub: 2000,
+      calls: 8,
+    });
+    assert.deepEqual(weekCountFromFields({ channel: "twogis", spend: "2000", calls: "8", callSource: "map" }), {
+      channel: "twogis",
+      spendRub: 2000,
+      calls: 8,
+      callSource: "map",
+    });
+    assert.equal(weekCountFromFields({ channel: "twogis", spend: "", calls: "", callSource: "map" }), undefined);
+    assert.throws(
+      () => weekCountFromFields({ channel: "twogis", spend: "2000", calls: "8", callSource: "billboard" }),
+      /карта, поиск, вывеска или повторный/,
+    );
   });
 
   it("offers Avito only for autoservice", () => {

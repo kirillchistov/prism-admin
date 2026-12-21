@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief, SOURCES, weekRecords } from "../../forecast/src/index.ts";
+import { CALL_SOURCE_LABELS, CALL_SOURCES, CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief, SOURCES, weekRecords } from "../../forecast/src/index.ts";
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { APP_ROUTES, appHref, pageFromPath } from "./routes.ts";
@@ -65,6 +65,11 @@ function banner(source: ScreenSource): string {
     return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${forget}</p>`;
   }
   const reset = source.scenarioId !== "test_one_channel" || weekRecords(source.brief).length > 0 || source.exportText ? ` ${forget}` : "";
+  if (source.brief.category === "optics" && source.brief.monthlyBudgetRub === 100_000 && source.brief.horizonWeeks === 8) {
+    const extra =
+      weekRecords(source.brief).length > 0 ? " Есть запись за неделю." : source.exportText ? " Есть сохранённая выгрузка." : "";
+    return `<p class="banner">Бриф: Салон оптики, бюджет до 100 000 ₽ в месяц, план на 8 недель. Цель - целевые лиды (звонки), CPL до 1 500 ₽. Интеграции сквозной аналитики пока нет.${extra} ${EXAMPLE}${reset}</p>`;
+  }
   const note = weekRecords(source.brief).length > 0 ? "Есть запись за неделю." : source.exportText ? "Есть сохранённая выгрузка." : "Своих цифр пока нет.";
   return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${note} ${EXAMPLE}${reset}</p>`;
 }
@@ -78,7 +83,7 @@ export function renderPass(page: "dashboard" | "advisor" | "report" | "demo", so
     { page: "dashboard", label: source.origin === "brief" ? "Ваш бриф" : "Пример", href: appHref("/dashboard") },
     { page: "advisor", label: "Сценарий", href: appHref("/advisor") },
     { page: "report", label: "План", href: `${appHref("/report")}#plan` },
-    { page: "report", label: "Лист", href: `${appHref("/report")}#sheet` },
+    { page: "report", label: "Чеклист", href: `${appHref("/report")}#sheet` },
   ] as const;
   const items = steps
     .map((step) => {
@@ -134,7 +139,7 @@ function landing(): string {
       <div class="cta-row">
         <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Проверить свой план</a>
         <a class="btn btn-ghost" href="${appHref("/dashboard")}">Смотреть пример</a>
-        <a class="btn btn-ghost" href="${appHref("/clients")}">Три клиента</a>
+        <a class="btn btn-ghost" href="${appHref("/clients")}">Клиенты</a>
       </div>
       <div class="stage">
         <div class="rail" aria-hidden="true">
@@ -496,7 +501,10 @@ function readingBlock(view: ScreenView, part: "spend" | "calls"): string {
     const empty = part === "spend" ? "Расход за неделю пока не записан." : "Звонки за неделю пока не записаны.";
     return `<p class="subhead">${empty}</p>`;
   }
-  return rows.join("");
+  const decision = view.scenario.weekDecision
+    ? `<p class="week-beside">${RULE} ${escapeHtml(view.scenario.weekDecision.text)}</p>`
+    : "";
+  return `${rows.join("")}${decision}`;
 }
 
 function weekForm(view: ScreenView): string {
@@ -517,7 +525,11 @@ function weekForm(view: ScreenView): string {
     .map((week) => `<option value="${week.week}">${week.week}</option>`)
     .join("");
   const named = `<label>Неделя в плане<select name="planWeek"><option value="">Не выбрана</option>${weeks}</select></label>`;
-  return `<form id="week-count" class="week-form">${named}${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label><button class="btn" type="submit">Записать в бриф</button><p id="week-error" role="alert"></p></form>`;
+  const sources = CALL_SOURCES.map(
+    (source) => `<option value="${source}">${escapeHtml(CALL_SOURCE_LABELS[source])}</option>`,
+  ).join("");
+  const callSource = `<label>Источник звонка<select name="callSource"><option value="">Не назван</option>${sources}</select></label>`;
+  return `<form id="week-count" class="week-form">${named}${channel}${spend}<label>Звонки за неделю<input name="weekCalls" type="number" min="0" step="1" /></label>${callSource}<button class="btn" type="submit">Записать в бриф</button><p id="week-error" role="alert"></p></form>`;
 }
 
 function report(view: ScreenView): string {
@@ -526,7 +538,19 @@ function report(view: ScreenView): string {
     ${renderPass("report", view.source)}
     ${screenHead("Недельный отчёт", `Что сделать по сценарию «${escapeHtml(view.scenario.title)}».`, "hint-report", escapeHtml(view.scenario.summary))}
     <section id="plan" class="block"><div class="block-head"><div><h2>План</h2><p class="subhead">Задачи на неделю для подрядчика.</p></div></div>${renderPlan(view.forecast, view.scenario.id)}</section>
+    ${usefulnessForm(view)}
     <section id="sheet" class="block">${renderMeasure(view.forecast, view.scenario.id)}${weekForm(view)}</section></div>`;
+}
+
+function usefulnessForm(view: ScreenView): string {
+  const buttons = [1, 2, 3, 4, 5]
+    .map((score) => {
+      const pressed = view.source.usefulness === score;
+      const klass = pressed ? "btn" : "btn btn-ghost";
+      return `<button class="${klass}" type="button" data-useful="${score}" aria-pressed="${pressed ? "true" : "false"}">${score}</button>`;
+    })
+    .join("");
+  return `<section id="useful" class="block"><div class="block-head"><div><h2>Насколько этот план полезен?</h2><p class="subhead">Оценка остаётся у этого брифа. Расчёт она не меняет.</p></div></div><div class="account-actions" id="usefulness">${buttons}</div></section>`;
 }
 
 function advisor(view: ScreenView): string {
@@ -623,7 +647,7 @@ function rangeBeside(view: ScreenView): string {
 }
 
 function content(view: ScreenView): string {
-  return `<div class="screen">
+  return `<div class="screen">${banner(view.source)}
     ${onboard(view, "content")}
     ${screenHead("Контент", `Сценарий «${escapeHtml(view.scenario.title)}» считает звонки и просит назвать источник.`, "hint-content", "Тексты объявлений здесь не пишем. В плане на неделю записано, что внести: звонки и источник.")}
     <section class="block"><div class="block-head"><div><h2>Объявления</h2><p class="subhead">Тексты объявлений здесь не пишем.</p></div></div><p>${escapeHtml(MEDICAL_AD_WARNING)}</p></section>
@@ -649,16 +673,22 @@ function clientCard(client: DemoClient): string {
   const channel = line?.name ?? "Канала нет";
   const calls = scenario.calls?.label ?? "Звонки здесь не считаем.";
   const warning = client.id === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : "";
+  const fact = forecast.weekFacts[0];
+  const reading = scenario.weekReadings[0];
+  const recorded = fact ? `<p class="week-beside">${FACT} ${escapeHtml(fact.text)}</p>` : "";
+  const read = reading ? `<p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>` : "";
+  const decision = scenario.weekDecision ? `<p class="week-beside">${RULE} ${escapeHtml(scenario.weekDecision.text)}</p>` : "";
   return `<article class="block" data-demo="${client.id}"><div class="block-head"><div><h2>Пример для клиента «${escapeHtml(CATEGORY_LABELS[client.brief.category])}»</h2><p class="subhead">${escapeHtml(client.value)}</p></div></div>
     <p>${escapeHtml(scenario.title)}. ${escapeHtml(channel)}. ${escapeHtml(formatRub(scenario.spendRub))}. ${escapeHtml(calls)}</p>
     <p class="subhead">Остаётся ${escapeHtml(formatRub(scenario.unspentRub))}.</p>
+    ${recorded}${read}${decision}
     ${warning}
     <a class="btn" href="${appHref("/dashboard")}?demo=${client.id}">Открыть пример</a></article>`;
 }
 
 function clients(view: ScreenView): string {
   return `<div class="screen">${banner(view.source)}
-    ${screenHead("Три клиента", "Сегмент А. Один бюджет месяца, три разных решения.", "hint-clients", "Цифры на карточках считает то же ядро, что и остальные экраны. Новой суммы здесь нет.")}
+    ${screenHead("Клиенты", "Сегмент А. Один бюджет месяца, четыре категории.", "hint-clients", "Цифры сценария считает то же ядро. Строка недели — факт примера, не замер кабинета.")}
     <div class="stack">${DEMO_CLIENTS.map((client) => clientCard(client)).join("")}</div></div>`;
 }
 
@@ -703,6 +733,8 @@ function profile(view: ScreenView): string {
         <div><dt>Сумма сценария</dt><dd>${escapeHtml(formatRub(view.scenario.spendRub))}</dd></div>
         <div><dt>Звонки</dt><dd>${escapeHtml(calls)}</dd></div>
         <div><dt>Запись за неделю</dt><dd>${profileRecords(view)}</dd></div>
+        <div><dt>Решение по неделе</dt><dd>${view.scenario.weekDecision ? escapeHtml(view.scenario.weekDecision.text) : "пока нет"}</dd></div>
+        <div><dt>Оценка плана</dt><dd>${view.source.usefulness ? `${view.source.usefulness} из 5` : "пока нет"}</dd></div>
       </dl>
       <a class="btn" href="${appHref("/demo")}">Открыть бриф</a>
     </section></div>`;

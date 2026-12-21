@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { DEMO_CLIENTS } from "./demos.ts";
 import { renderDocument } from "./pages.ts";
 import { APP_ROUTES } from "./routes.ts";
 import { briefSource, decodeSession, encodeSession } from "./session.ts";
@@ -122,6 +123,22 @@ describe("landing and demo shell", () => {
     assert.equal(saved?.scenarioId, null);
     assert.equal(saved?.brief.category, "autoservice");
     assert.equal(saved?.origin, "brief");
+    const scored = decodeSession(
+      encodeSession({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        usefulness: 4,
+      }),
+    );
+    assert.equal(scored?.usefulness, 4);
+    const dropped = decodeSession(
+      JSON.stringify({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        usefulness: 9,
+      }),
+    );
+    assert.equal(dropped?.usefulness, undefined);
   });
 
   it("keeps a sample scenario choice on the example banner", () => {
@@ -135,7 +152,8 @@ describe("landing and demo shell", () => {
     assert.equal(saved?.origin, "sample");
     assert.equal(saved?.scenarioId, "do_not_spend");
     const dashboard = renderDocument("/dashboard", briefSource(saved!));
-    assert.equal(dashboard.includes("Пример:"), true);
+    assert.equal(dashboard.includes("Салон оптики"), true);
+    assert.equal(dashboard.includes("CPL до 1 500 ₽"), true);
     assert.equal(dashboard.includes("Ваш бриф"), false);
     assert.equal(dashboard.includes("Не тратить"), true);
     assert.equal(dashboard.includes('id="forget-brief"'), true);
@@ -161,8 +179,11 @@ describe("landing and demo shell", () => {
     assert.equal(renderDocument("/leads").includes("это звонок"), true);
     const report = renderDocument("/report");
     assert.equal(report.includes("Задачи на неделю для подрядчика."), true);
-    assert.equal(report.includes("Что записать"), true);
+    assert.equal(report.includes("Чеклист"), true);
+    assert.equal(report.includes("Насколько этот план полезен?"), true);
     assert.equal(report.includes("Только «2ГИС»."), true);
+    assert.equal(report.includes('name="callSource"'), true);
+    assert.equal(report.includes("Не назван"), true);
     assert.equal(report.includes(">Правило<"), true);
     assert.equal(renderDocument("/analytics").includes("уже можно прочитать"), true);
     assert.equal(renderDocument("/profile").includes("Проверить один канал"), true);
@@ -181,7 +202,7 @@ describe("landing and demo shell", () => {
     assert.equal(advisor.includes('aria-current="step">Пример'), false);
     const report = renderDocument("/report");
     assert.match(report, /aria-current="step">План/);
-    assert.match(report, /aria-current="step">Лист/);
+    assert.match(report, /aria-current="step">Чеклист/);
     assert.equal(report.includes('id="plan"'), true);
     assert.equal(report.includes('id="sheet"'), true);
     assert.equal(report.includes("Только «2ГИС»."), true);
@@ -218,7 +239,7 @@ describe("landing and demo shell", () => {
     assert.equal(dashboard.includes("«2ГИС»: 2 000 ₽ и 3 звонков за неделю."), true);
     assert.equal(dashboard.includes(">Факт<"), true);
     assert.equal(dashboard.includes("Предел потерь и диапазон звонков — в задачах выше."), true);
-    assert.equal(renderDocument("/dashboard").includes("Запись за неделю появится здесь, когда вы заполните лист."), true);
+    assert.equal(renderDocument("/dashboard").includes("Запись за неделю появится здесь, когда вы заполните чеклист."), true);
     assert.match(dashboard, /10 000 ₽/);
     assert.match(dashboard, /6–34/);
     assert.equal(dashboard.includes("замеров нет"), false);
@@ -487,28 +508,129 @@ describe("landing and demo shell", () => {
     assert.equal(clinicDraft.includes("Запустить только"), false);
   });
 
-  it("shows three segment A clients and walks the sample to its value", () => {
+  it("shows four segment A clients and walks the sample to its value", () => {
     const html = renderDocument("/clients");
-    assert.equal(html.includes("<h1>Три клиента</h1>"), true);
+    assert.equal(html.includes("<h1>Клиенты</h1>"), true);
     assert.equal(html.includes('aria-label="Шаги"'), false);
     assert.equal(html.includes("Посчитать"), false);
     const optics = html.slice(html.indexOf('data-demo="optics"'), html.indexOf('data-demo="clinic"'));
     assert.equal(optics.includes("2ГИС"), true);
     assert.equal(optics.includes("10 000 ₽"), true);
+    assert.equal(optics.includes("Бюджет месяца: одна проверка на 10% (10 000 ₽)."), true);
+    assert.equal(optics.includes("2 000 ₽ и 8 звонков за неделю. Источник: карта."), true);
+    assert.equal(optics.includes("8 звонков внутри диапазона 6–34."), true);
+    assert.equal(optics.includes("Ту же проверку продолжаем."), true);
     assert.match(optics, /6–34/);
     assert.equal(optics.includes('href="/dashboard?demo=optics"'), true);
     const clinic = html.slice(html.indexOf('data-demo="clinic"'), html.indexOf('data-demo="autoservice"'));
     assert.equal(clinic.includes("Тексты для медуслуг этот шаг не готовит"), true);
+    assert.equal(clinic.includes("1 500 ₽ и 2 звонков за неделю. Источник: поиск."), true);
+    assert.equal(clinic.includes("2 звонков ниже диапазона 6–34."), true);
     assert.equal(clinic.includes("Авито"), false);
-    const autoservice = html.slice(html.indexOf('data-demo="autoservice"'));
+    const autoservice = html.slice(html.indexOf('data-demo="autoservice"'), html.indexOf('data-demo="fitness"'));
     assert.equal(autoservice.includes(">Авито<"), false);
     assert.equal(autoservice.includes("Авито"), true);
     assert.equal(autoservice.includes("8 000 ₽"), true);
+    assert.equal(autoservice.includes("9 000 ₽ выше потолка 8 000 ₽."), true);
+    assert.equal(autoservice.includes("Потолок этого сценария уже пройден."), true);
+    assert.equal(autoservice.includes("Источник: вывеска."), true);
     assert.match(autoservice, /4–20/);
+    const fitness = html.slice(html.indexOf('data-demo="fitness"'));
+    assert.equal(fitness.includes("2ГИС"), true);
+    assert.equal(fitness.includes("Проверить один канал. Авито"), false);
+    assert.equal(fitness.includes("Как у оптики: проверка в 2ГИС. Авито в расчёт не входит."), true);
+    assert.equal(fitness.includes("2 000 ₽ и 7 звонков за неделю. Источник: повторный."), true);
+    assert.equal(fitness.includes("7 звонков внутри диапазона 6–34."), true);
+    assert.equal(fitness.includes("Ту же проверку продолжаем."), true);
+    assert.equal(fitness.includes('href="/dashboard?demo=fitness"'), true);
 
     const dash = renderDocument("/dashboard");
     assert.equal(dash.includes('aria-label="Онбординг"'), true);
-    assert.equal(dash.includes("одна проверка, остальное остаётся у вас."), true);
+    assert.equal(dash.includes("Бюджет месяца: одна проверка на 10% (10 000 ₽)."), true);
+    assert.equal(dash.includes("8 звонков"), false);
+    const opened = renderDocument(
+      "/dashboard",
+      briefSource({
+        brief: DEMO_CLIENTS[0]?.brief ?? { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(opened.includes("Неделя 1. «2ГИС»: 2 000 ₽ и 8 звонков за неделю. Источник: карта."), true);
+    assert.equal(opened.includes("Ту же проверку продолжаем. Потолок и диапазон остаются."), true);
+    const openedReport = renderDocument(
+      "/report",
+      briefSource({
+        brief: DEMO_CLIENTS[0]?.brief ?? { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(openedReport.includes('name="callSource"'), true);
+    assert.equal(openedReport.includes("Источник: карта."), true);
+    assert.equal((openedReport.split('class="plan-sheet"')[1] ?? "").includes("Источник: карта"), false);
+    const openedSales = renderDocument(
+      "/sales",
+      briefSource({
+        brief: DEMO_CLIENTS[0]?.brief ?? { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(openedSales.includes("Источник: карта."), true);
+    const openedLeads = renderDocument(
+      "/leads",
+      briefSource({
+        brief: DEMO_CLIENTS[0]?.brief ?? { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(openedLeads.includes("Источник: карта."), true);
+    const openedProfile = renderDocument(
+      "/profile",
+      briefSource({
+        brief: DEMO_CLIENTS[0]?.brief ?? { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(openedProfile.includes("Источник: карта."), true);
+    const fitnessDash = renderDocument(
+      "/dashboard",
+      briefSource({
+        brief: DEMO_CLIENTS[3]?.brief ?? { category: "fitness", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+      }),
+    );
+    assert.equal(fitnessDash.includes("Пример для клиента «Фитнес»"), true);
+    assert.equal(fitnessDash.includes("Источник: повторный."), true);
+    assert.equal(fitnessDash.includes("Проверить один канал"), true);
+    assert.equal(fitnessDash.includes(">Авито<"), false);
+    assert.equal(opened.includes("10 000 ₽"), true);
+    assert.match(opened, /6–34/);
+    const scored = renderDocument(
+      "/report",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "sample",
+        usefulness: 4,
+      }),
+    );
+    assert.equal(scored.includes('aria-pressed="true">4'), true);
+    assert.equal(scored.includes("10 000 ₽"), true);
+    assert.match(scored, /6–34/);
+    const profile = renderDocument(
+      "/profile",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        usefulness: 4,
+      }),
+    );
+    assert.equal(profile.includes("4 из 5"), true);
     assert.equal(dash.includes('href="/report#plan"'), true);
     const own = renderDocument(
       "/dashboard",

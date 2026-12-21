@@ -20,7 +20,7 @@ import type {
 } from "./types.ts";
 import { CHANNEL_KEYS, LOCAL_CATEGORIES, MAPS_TERM_DAYS } from "./types.ts";
 import { formatRub, lightMediaMoscowRub, TWOGIS_CITIES, TWOGIS_PRICE_GROUPS, TWOGIS_ROW_EVIDENCE, twogisRowNote } from "./twogis.ts";
-import { assertWeekCount, weekFactsFrom, weekReadings, weekWarnings } from "./week.ts";
+import { assertWeekCount, weekDecision, weekFactsFrom, weekReadings, weekWarnings } from "./week.ts";
 
 function evidenceTag(evidence: Evidence): string {
   switch (evidence.kind) {
@@ -178,10 +178,14 @@ function lowestReadable(channels: readonly ChannelDefinition[], brief: LocalBrie
   return [...channels].sort((left, right) => spendFor(left, brief) - spendFor(right, brief))[0];
 }
 
-type ScenarioDraft = Omit<LocalScenario, "weekReadings">;
+type ScenarioDraft = Omit<LocalScenario, "weekReadings" | "weekDecision">;
 
 function withReadings(brief: LocalBrief, scenario: ScenarioDraft): LocalScenario {
-  return { ...scenario, weekReadings: weekReadings(brief, scenario) };
+  return {
+    ...scenario,
+    weekReadings: weekReadings(brief, scenario),
+    weekDecision: weekDecision(brief, scenario),
+  };
 }
 
 function doNotSpend(

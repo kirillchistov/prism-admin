@@ -6,6 +6,8 @@ export const SESSION_KEY = "prismb.brief";
 
 const SCENARIO_IDS: readonly ScenarioId[] = ["do_not_spend", "hold", "test_one_channel", "maps_cabinet"];
 
+export type UsefulnessScore = 1 | 2 | 3 | 4 | 5;
+
 export interface SavedBrief {
   brief: LocalBrief;
   scenarioId: ScenarioId | null;
@@ -13,6 +15,8 @@ export interface SavedBrief {
   origin?: "sample" | "brief";
   /** Owner paste. The forecast does not read it. */
   exportText?: string;
+  /** Owner's score after the plan. The forecast does not read it. */
+  usefulness?: UsefulnessScore;
 }
 
 export interface ScreenSource {
@@ -20,6 +24,14 @@ export interface ScreenSource {
   scenarioId: ScenarioId | null;
   origin: "sample" | "brief";
   exportText?: string;
+  usefulness?: UsefulnessScore;
+}
+
+function usefulnessOf(value: unknown): UsefulnessScore | undefined {
+  if (value === 1 || value === 2 || value === 3 || value === 4 || value === 5) {
+    return value;
+  }
+  return undefined;
 }
 
 export function sampleSource(): ScreenSource {
@@ -35,6 +47,9 @@ export function briefSource(saved: SavedBrief): ScreenSource {
   const exportText = saved.exportText?.trim();
   if (exportText) {
     source.exportText = exportText;
+  }
+  if (saved.usefulness) {
+    source.usefulness = saved.usefulness;
   }
   return source;
 }
@@ -57,11 +72,13 @@ export function decodeSession(raw: string | null): SavedBrief | null {
       parsed.scenarioId && SCENARIO_IDS.includes(parsed.scenarioId) && forecast.scenarios.some((item) => item.id === parsed.scenarioId)
         ? parsed.scenarioId
         : null;
+    const usefulness = usefulnessOf(parsed.usefulness);
     return {
       brief: parsed.brief,
       scenarioId,
       origin: parsed.origin === "sample" ? "sample" : "brief",
       ...(typeof parsed.exportText === "string" && parsed.exportText.trim() ? { exportText: parsed.exportText.trim() } : {}),
+      ...(usefulness ? { usefulness } : {}),
     };
   } catch {
     return null;

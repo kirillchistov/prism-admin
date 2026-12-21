@@ -1,7 +1,14 @@
 import { channelByKey, channelsFor } from "./channels.ts";
-import type { LocalBrief, LocalScenario, WeekCount, WeekFact, WeekReading } from "./types.ts";
-import { CHANNEL_KEYS } from "./types.ts";
+import type { CallSource, LocalBrief, LocalScenario, WeekCount, WeekDecision, WeekFact, WeekReading } from "./types.ts";
+import { CALL_SOURCES, CHANNEL_KEYS } from "./types.ts";
 import { formatRub } from "./twogis.ts";
+
+export const CALL_SOURCE_LABELS: Record<CallSource, string> = {
+  map: "карта",
+  search: "поиск",
+  sign: "вывеска",
+  repeat: "повторный",
+};
 
 /** Oldest first. A list on the brief wins. A single `weekCount` is that same list of one. */
 export function weekRecords(brief: LocalBrief): readonly WeekCount[] {
@@ -24,6 +31,9 @@ export function assertWeekCount(brief: LocalBrief): void {
     }
     if (count.planWeek !== undefined && (!Number.isInteger(count.planWeek) || count.planWeek < 1)) {
       throw new Error("Неделя плана — целое число от 1");
+    }
+    if (count.callSource !== undefined && !CALL_SOURCES.includes(count.callSource)) {
+      throw new Error(`Неизвестный источник звонка: ${String(count.callSource)}`);
     }
   }
 }
@@ -72,8 +82,9 @@ function countFact(count: WeekCount, allowed: ReadonlySet<string>): Omit<WeekFac
   }
 
   const named = count.planWeek ? `Неделя ${count.planWeek}. ${text}` : text;
+  const sourced = count.callSource ? `${named} Источник: ${CALL_SOURCE_LABELS[count.callSource]}.` : named;
   return {
-    text: named,
+    text: sourced,
     ...(count.planWeek !== undefined ? { planWeek: count.planWeek } : {}),
     evidence: { kind: "fact", source: "brief" },
   };
@@ -172,4 +183,57 @@ export function weekReadings(brief: LocalBrief, scenario: Pick<LocalScenario, "l
     });
   }
   return readings;
+}
+
+const DECISION_REASON = "Решение читает последнюю запись и потолок с диапазоном этого сценария. Потолок и диапазон не меняются.";
+
+function readableWeeks(brief: LocalBrief): WeekCount[] {
+  const allowed = new Set(channelsFor(brief.category).map((item) => item.key));
+  return weekRecords(brief).filter((count) => {
+    if (count.channel && !allowed.has(count.channel)) {
+      return false;
+    }
+    return count.spendRub !== undefined || count.calls !== undefined;
+  });
+}
+
+function decisionText(count: WeekCount, scenario: Pick<LocalScenario, "id" | "lossCeilingRub" | "calls">): string {
+  if (scenario.id === "do_not_spend") {
+    if (count.spendRub !== undefined && count.spendRub > 0) {
+      return "Записан расход при потолке 0 ₽. Рекламу не запускаем.";
+    }
+    return "Рекламу не запускаем.";
+  }
+  if (!scenario.calls) {
+    return count.calls !== undefined
+      ? "Звонки записаны. Диапазона нет, поэтому проверку по звонкам не продолжаем и не останавливаем."
+      : "Диапазона нет, поэтому проверку по звонкам не продолжаем и не останавливаем.";
+  }
+  const over = count.spendRub !== undefined && count.spendRub > scenario.lossCeilingRub;
+  const outside = count.calls !== undefined && (count.calls < scenario.calls.low || count.calls > scenario.calls.high);
+  if (over && outside) {
+    return "Потолок этого сценария уже пройден. Эта неделя вне допущения. Канал и диапазон остаются.";
+  }
+  if (over) {
+    return "Потолок этого сценария уже пройден.";
+  }
+  if (outside) {
+    return "Эта неделя вне допущения. Канал и диапазон остаются.";
+  }
+  return "Ту же проверку продолжаем. Потолок и диапазон остаются.";
+}
+
+/** Latest readable week only. Earlier weeks stay on their own reading lines. */
+export function weekDecision(
+  brief: LocalBrief,
+  scenario: Pick<LocalScenario, "id" | "lossCeilingRub" | "calls">,
+): WeekDecision | null {
+  const latest = readableWeeks(brief).at(-1);
+  if (!latest) {
+    return null;
+  }
+  return {
+    text: decisionText(latest, scenario),
+    evidence: { kind: "rule", reason: DECISION_REASON },
+  };
 }

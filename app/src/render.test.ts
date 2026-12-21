@@ -78,6 +78,17 @@ describe("demo screen", () => {
     );
     assert.equal(named.includes("Неделя 2. «2ГИС»: 1 500 ₽ и 1 звонков за неделю."), true);
     assert.equal(named.includes("1 500 ₽ в пределах потолка 10 000 ₽. 1 звонков ниже диапазона 6–34."), true);
+    const sourced = renderPlan(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCount: { channel: "twogis", spendRub: 2_000, calls: 8, planWeek: 1, callSource: "map" },
+      }),
+      "test_one_channel",
+    );
+    assert.equal(sourced.includes("Неделя 1. «2ГИС»: 2 000 ₽ и 8 звонков за неделю. Источник: карта."), true);
+    assert.equal((sourced.split('class="plan-sheet"')[1] ?? "").includes("Источник: карта"), false);
     const namedSheet = named.split('class="plan-sheet"')[1] ?? "";
     assert.equal(namedSheet.includes("Неделя 2. «2ГИС»"), false);
     const copied = html.split('class="plan-sheet"')[1] ?? "";

@@ -11,7 +11,7 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("10 000 ₽"), true);
     assert.equal(text.includes("Допущение"), true);
     assert.equal(/romi/i.test(text), false);
-    const sheet = text.split("Что записать")[1] ?? "";
+    const sheet = text.split("Чеклист")[1] ?? "";
     assert.equal(sheet.includes("Только «2ГИС»."), true);
     assert.equal(sheet.includes("₽"), false);
     assert.equal(sheet.includes("6–34"), false);
@@ -31,6 +31,8 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("6–34"), true);
     assert.equal(text.includes("2 000"), false);
     assert.equal(text.includes("3 звонков за неделю"), false);
+    assert.equal(text.includes("вне допущения"), false);
+    assert.equal(text.includes("Ту же проверку"), false);
   });
 
   it("leaves every recorded week out of the contractor text", () => {
@@ -62,6 +64,18 @@ describe("plan text for a contractor", () => {
     );
     assert.equal(named.includes("Неделя 2. «2ГИС»"), false);
     assert.equal(named.includes("1 500"), false);
+    const sourced = planPlainText(
+      runBrief({
+        category: "optics",
+        monthlyBudgetRub: 100_000,
+        horizonWeeks: 8,
+        weekCount: { channel: "twogis", spendRub: 2_000, calls: 8, planWeek: 1, callSource: "map" },
+      }),
+      "test_one_channel",
+    );
+    assert.equal(sourced.includes("Источник: карта"), false);
+    assert.equal(sourced.includes("2 000"), false);
+    assert.equal(sourced.includes("Карта, поиск, вывеска или повторный."), true);
   });
 
   it("does not name a channel when the choice is not to advertise", () => {
@@ -69,7 +83,7 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("не запускать"), true);
     assert.equal(text.includes("0 ₽"), true);
     assert.equal(text.includes("10 000"), false);
-    assert.equal(text.includes("Площадок в листе нет."), true);
+    assert.equal(text.includes("Площадок в чеклисте нет."), true);
     assert.equal(text.includes("2ГИС"), false);
   });
 
@@ -86,7 +100,7 @@ describe("plan text for a contractor", () => {
     assert.equal(text.includes("11 400 ₽"), true);
     assert.equal(text.includes("прогноз звонков не строится"), true);
     assert.equal(text.includes("Неделя 2"), false);
-    const sheet = text.split("Что записать")[1] ?? "";
+    const sheet = text.split("Чеклист")[1] ?? "";
     assert.equal(sheet.includes("Весь срок кабинета"), true);
     assert.equal(sheet.includes("11 400"), false);
   });

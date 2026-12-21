@@ -250,4 +250,90 @@ describe("recorded week", () => {
     assert.equal(test?.weekReadings[0]?.text.includes("0 ₽"), false);
     assert.equal(test?.weekReadings[0]?.text, "3 звонков ниже диапазона 6–34.");
   });
+
+  it("decides from the latest week and leaves the ceiling and the range", () => {
+    const quiet = buildLocalForecast(optics);
+    assert.equal(quiet.scenarios.find((item) => item.id === "test_one_channel")?.weekDecision, null);
+    const inside = buildLocalForecast({
+      ...optics,
+      weekCounts: [
+        { channel: "twogis", spendRub: 1_500, calls: 2, planWeek: 1 },
+        { channel: "twogis", spendRub: 2_000, calls: 8, planWeek: 1 },
+      ],
+    });
+    const test = inside.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.lossCeilingRub, 10_000);
+    assert.equal(test?.calls?.low, 6);
+    assert.equal(test?.calls?.high, 34);
+    assert.equal(test?.weekDecision?.text, "Ту же проверку продолжаем. Потолок и диапазон остаются.");
+    assert.equal(test?.weekDecision?.evidence.kind, "rule");
+    const below = buildLocalForecast({
+      category: "clinic",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      weekCounts: [{ channel: "twogis", spendRub: 1_500, calls: 2, planWeek: 1 }],
+    });
+    assert.equal(
+      below.scenarios.find((item) => item.id === "test_one_channel")?.weekDecision?.text,
+      "Эта неделя вне допущения. Канал и диапазон остаются.",
+    );
+    const over = buildLocalForecast({
+      category: "autoservice",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      weekCounts: [{ channel: "avito", spendRub: 9_000, calls: 6, planWeek: 1 }],
+    });
+    const avito = over.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(avito?.lossCeilingRub, 8_000);
+    assert.equal(avito?.calls?.low, 4);
+    assert.equal(avito?.calls?.high, 20);
+    assert.equal(avito?.weekDecision?.text, "Потолок этого сценария уже пройден.");
+    const stopped = buildLocalForecast({
+      category: "optics",
+      monthlyBudgetRub: 3_000,
+      horizonWeeks: 8,
+      weekCount: { spendRub: 500, calls: 1 },
+    });
+    assert.equal(stopped.scenarios[0]?.weekDecision?.text, "Записан расход при потолке 0 ₽. Рекламу не запускаем.");
+    assert.equal(stopped.scenarios[0]?.lossCeilingRub, 0);
+    const cabinet = buildLocalForecast({
+      category: "clinic",
+      monthlyBudgetRub: 100_000,
+      horizonWeeks: 8,
+      mapsCabinet: { priceRub: 11_400, termDays: 90 },
+      weekCount: { calls: 2 },
+    });
+    assert.equal(
+      cabinet.scenarios.find((item) => item.id === "maps_cabinet")?.weekDecision?.text,
+      "Звонки записаны. Диапазона нет, поэтому проверку по звонкам не продолжаем и не останавливаем.",
+    );
+  });
+
+  it("names a call source without moving the ceiling or the range", () => {
+    const forecast = buildLocalForecast({
+      ...optics,
+      weekCount: { channel: "twogis", spendRub: 2_000, calls: 8, planWeek: 1, callSource: "map" },
+    });
+    const test = forecast.scenarios.find((item) => item.id === "test_one_channel");
+    assert.equal(test?.lossCeilingRub, 10_000);
+    assert.equal(test?.calls?.low, 6);
+    assert.equal(test?.calls?.high, 34);
+    assert.equal(forecast.weekFact?.text, "Неделя 1. «2ГИС»: 2 000 ₽ и 8 звонков за неделю. Источник: карта.");
+    assert.equal(test?.weekReadings[0]?.text, "2 000 ₽ в пределах потолка 10 000 ₽. 8 звонков внутри диапазона 6–34.");
+    assert.equal(test?.weekDecision?.text, "Ту же проверку продолжаем. Потолок и диапазон остаются.");
+    const blank = buildLocalForecast({
+      ...optics,
+      weekCount: { channel: "twogis", spendRub: 2_000, calls: 8 },
+    });
+    assert.equal(blank.weekFact?.text.includes("Источник"), false);
+    assert.equal(blank.weekFact?.text.includes("карта"), false);
+    assert.throws(
+      () =>
+        buildLocalForecast({
+          ...optics,
+          weekCount: { channel: "twogis", spendRub: 2_000, calls: 8, callSource: "billboard" as "map" },
+        }),
+      /источник звонка/,
+    );
+  });
 });

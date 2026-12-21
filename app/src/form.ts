@@ -1,5 +1,7 @@
 import { channelsFor } from "../../forecast/src/index.ts";
+import { CALL_SOURCES } from "../../forecast/src/index.ts";
 import type {
+  CallSource,
   ChannelKey,
   CurrentChannelFact,
   LocalBrief,
@@ -72,17 +74,19 @@ export function briefFromForm(values: BriefFormValues): LocalBrief {
   return brief;
 }
 
-/** Blank spend and blank calls stay blank. A typed zero is a fact. The call source is not a field. A blank plan week stays unnamed. */
+/** Blank spend and blank calls stay blank. A typed zero is a fact. A blank call source stays unnamed. A blank plan week stays unnamed. */
 export function weekCountFromFields(fields: {
   channel: string;
   spend: string;
   calls: string;
   planWeek?: string;
+  callSource?: string;
 }): WeekCount | undefined {
   const channel = fields.channel.trim();
   const spend = fields.spend.trim();
   const calls = fields.calls.trim();
   const planWeek = (fields.planWeek ?? "").trim();
+  const callSource = (fields.callSource ?? "").trim();
   if (spend === "" && calls === "") {
     return undefined;
   }
@@ -94,6 +98,9 @@ export function weekCountFromFields(fields: {
   }
   if (calls !== "" && !/^\d+$/.test(calls)) {
     throw new Error("Звонки за неделю — целое число.");
+  }
+  if (callSource !== "" && !CALL_SOURCES.includes(callSource as CallSource)) {
+    throw new Error("Источник звонка: карта, поиск, вывеска или повторный.");
   }
   const count: WeekCount = {};
   if (channel !== "") {
@@ -107,6 +114,9 @@ export function weekCountFromFields(fields: {
   }
   if (planWeek !== "") {
     count.planWeek = Number(planWeek);
+  }
+  if (callSource !== "") {
+    count.callSource = callSource as CallSource;
   }
   return count;
 }

@@ -7,6 +7,10 @@ export type LocalCategory = (typeof LOCAL_CATEGORIES)[number];
 export const CHANNEL_KEYS = ["yandex_maps", "twogis", "vk_ads", "yandex_direct", "avito"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 
+/** Where the owner said a counted call came from. Not a channel and not a brief question. */
+export const CALL_SOURCES = ["map", "search", "sign", "repeat"] as const;
+export type CallSource = (typeof CALL_SOURCES)[number];
+
 export type Evidence =
   | { kind: "fact"; source: "brief" }
   | { kind: "assumption"; reason: string }
@@ -56,6 +60,8 @@ export interface WeekCount {
   calls?: number;
   /** Plan week the owner named. Omit when they left the choice blank. It does not change the ceiling or the range. */
   planWeek?: number;
+  /** Call source the owner named. Omit when they left the choice blank. It does not enter the calculation. */
+  callSource?: CallSource;
 }
 
 export interface WeekFact {
@@ -74,6 +80,12 @@ export interface WeekReading {
   spendRub?: number;
   /** Present when the owner named a call count. Omitted when that field was empty. */
   calls?: number;
+  evidence: { kind: "rule"; reason: string };
+}
+
+/** One sentence for the latest counted week. It does not change the ceiling or the range. */
+export interface WeekDecision {
+  text: string;
   evidence: { kind: "rule"; reason: string };
 }
 
@@ -130,6 +142,8 @@ export interface LocalScenario {
   warnings: string[];
   /** One line per counted week, in the same order as `weekFacts`. */
   weekReadings: readonly WeekReading[];
+  /** Latest counted week, or null when the sheet is empty. */
+  weekDecision: WeekDecision | null;
 }
 
 export interface LocalForecast {

@@ -23,7 +23,7 @@ describe("measure sheet", () => {
   it("does not name a channel when the choice is not to advertise", () => {
     const forecast = buildLocalForecast({ category: "optics", monthlyBudgetRub: 3_000, horizonWeeks: 8 });
     const text = textOf(measureFor(forecast, "do_not_spend"));
-    assert.equal(text.includes("Площадок в листе нет."), true);
+    assert.equal(text.includes("Площадок в чеклисте нет."), true);
     assert.equal(text.includes("Число за неделю."), true);
     assert.equal(text.includes("2ГИС"), false);
     assert.equal(text.includes("Директ"), false);

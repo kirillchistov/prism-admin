@@ -49,12 +49,13 @@ export function renderMeasure(forecast: LocalForecast, scenarioId: ScenarioId): 
   const rows = measureFor(forecast, scenarioId).lines
     .map((line) => `<tr><td>${escapeHtml(line.field)}</td><td>${escapeHtml(line.how)}</td></tr>`)
     .join("");
-  return `<div class="block-head"><div><h2>Что записать</h2><p class="subhead">Что внести, чтобы в следующий раз это была ваша цифра.</p></div></div><table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${rows}</tbody></table><p class="subhead">Здесь только поля для записи. Сумму и диапазон звонков лист заново не считает. Источник звонка в расчёт не входит.</p>`;
+  return `<div class="block-head"><div><h2>Чеклист</h2><p class="subhead">Что внести, чтобы в следующий раз это была ваша цифра.</p></div></div><table class="sheet"><thead><tr><th>Поле</th><th>Как записать</th></tr></thead><tbody>${rows}</tbody></table><p class="subhead">Здесь только поля для записи. Сумму и диапазон звонков чеклист заново не считает. Источник звонка в расчёт не входит.</p>`;
 }
 
 export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): string {
   const plan = planFor(forecast, scenarioId);
-  const readings = forecast.scenarios.find((item) => item.id === scenarioId)?.weekReadings ?? [];
+  const scenario = forecast.scenarios.find((item) => item.id === scenarioId);
+  const readings = scenario?.weekReadings ?? [];
   const inPlan = new Set(plan.weeks.map((week) => week.week));
   const beside = new Map<number, string[]>();
   const loose: string[] = [];
@@ -73,8 +74,11 @@ export function renderPlan(forecast: LocalForecast, scenarioId: ScenarioId): str
     .join("");
   const tail =
     forecast.weekFacts.length === 0
-      ? `<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> Запись за неделю появится здесь, когда вы заполните лист.</p>`
+      ? `<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> Запись за неделю появится здесь, когда вы заполните чеклист.</p>`
       : `${loose.join("")}<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> Предел потерь и диапазон звонков — в задачах выше.</p>`;
+  const decision = scenario?.weekDecision
+    ? `<p class="week-beside"><span class="tag" data-kind="rule">Правило</span> ${escapeHtml(scenario.weekDecision.text)}</p>`
+    : "";
   const plain = escapeHtml(planPlainText(forecast, scenarioId));
-  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${tail}<pre class="plan-sheet">${plain}</pre></div>`;
+  return `<div class="plan"><div class="plan-head"><h2>${escapeHtml(plan.title)}</h2><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ol>${weeks}</ol>${tail}${decision}<pre class="plan-sheet">${plain}</pre></div>`;
 }

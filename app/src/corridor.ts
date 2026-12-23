@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, channelsFor, formatRub, runBrief } from "../../forecast/src/index.ts";
+import { CATEGORY_LABELS, channelsFor, formatRub, measureFor, runBrief } from "../../forecast/src/index.ts";
 import type { LocalForecast, LocalScenario, ScenarioId } from "../../forecast/src/index.ts";
 import type { PictureAnswer, ScreenSource } from "./session.ts";
 
@@ -118,4 +118,73 @@ export function ownerMoves(source: ScreenSource): OwnerMove[] {
 export function moveByScenario(source: ScreenSource, scenarioId: ScenarioId | null): OwnerMove {
   const moves = ownerMoves(source);
   return moves.find((move) => move.scenarioId === scenarioId && move.available) ?? moves.find((move) => move.available) ?? moves[0]!;
+}
+
+export interface AddressReading {
+  place: "2ГИС" | "Яндекс Карты" | "Яндекс Бизнес" | null;
+  note: string;
+}
+
+export function readAddress(raw: string | undefined): AddressReading | null {
+  const text = raw?.trim() ?? "";
+  if (!text) {
+    return null;
+  }
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return {
+      place: null,
+      note: "Этот адрес не разобрался. Сайт мы не открывали. Картину соберём из ваших ответов.",
+    };
+  }
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const path = url.pathname.toLowerCase();
+  if (host === "2gis.ru" || host.endsWith(".2gis.ru") || host === "2gis.com" || host.endsWith(".2gis.com")) {
+    return { place: "2ГИС", note: "Адрес похож на карточку 2ГИС. Страницу мы не открывали." };
+  }
+  if (host === "business.yandex.ru" || (host.endsWith("yandex.ru") && (path.startsWith("/business") || path.startsWith("/sprav") || path.startsWith("/profile")))) {
+    return { place: "Яндекс Бизнес", note: "Адрес похож на карточку Яндекс Бизнеса. Страницу мы не открывали." };
+  }
+  if (host === "maps.yandex.ru" || host.endsWith(".maps.yandex.ru") || (host.endsWith("yandex.ru") && path.startsWith("/maps"))) {
+    return { place: "Яндекс Карты", note: "Адрес похож на карточку Яндекс Карт. Страницу мы не открывали." };
+  }
+  return {
+    place: null,
+    note: "Сайт мы не открывали. Категорию, бюджет и срок по адресу не угадываем.",
+  };
+}
+
+export function ownerSelfSteps(scenarioId: ScenarioId): string[] {
+  switch (scenarioId) {
+    case "do_not_spend":
+      return ["Рекламу сами не запускаете.", "На следующем экране отмечаете карточку, телефон и куда писать звонок."];
+    case "test_one_channel":
+      return ["До запуска проверяете карточку, телефон и куда писать звонок.", "Другие площадки в этот ход не включаете."];
+    case "hold":
+      return ["Уже названный расход не увеличиваете.", "Звонки за неделю записываете сами."];
+    case "maps_cabinet":
+      return ["Оплату кабинета на недели не дробите.", "Звонки можно записать. Прогноз по этой сумме не строим."];
+  }
+}
+
+export function ownerRecordSteps(source: ScreenSource, scenarioId: ScenarioId): string[] {
+  const forecast = runBrief(source.brief);
+  const scenario = forecast.scenarios.find((item) => item.id === scenarioId) ?? forecast.scenarios[0];
+  if (!scenario) {
+    return [];
+  }
+  return measureFor(forecast, scenario.id).lines.map((line) => `${line.field}. ${line.how}`);
+}
+
+export function launchLine(ready: { card?: boolean; phone?: boolean; callLog?: boolean } | undefined, decision: string | null): string {
+  const open = Boolean(ready?.card && ready?.phone && ready?.callLog);
+  if (!open) {
+    return "Запуск после трёх галочек. Пока они пустые, неделю не считаем начатой.";
+  }
+  if (!decision) {
+    return "Готовность есть. Можно запускать и потом записать расход и звонки.";
+  }
+  return decision;
 }

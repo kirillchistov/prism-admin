@@ -680,6 +680,8 @@ describe("landing and demo shell", () => {
     assert.equal(now.includes("не названо"), true);
     assert.equal(now.includes("Чужих ставок"), true);
     assert.equal(now.includes("2ГИС"), true);
+    assert.equal(now.includes("CPL"), false);
+    assert.equal(now.includes("Адреса нет"), true);
     const moves = renderDocument("/moves");
     assert.equal(moves.includes("Осторожно"), true);
     assert.equal(moves.includes("Обычно"), true);
@@ -690,9 +692,48 @@ describe("landing and demo shell", () => {
     assert.equal(moves.includes("Заработано"), false);
     const plan = renderDocument("/plan");
     assert.equal(plan.includes("Запустить только «2ГИС»"), true);
+    assert.equal(plan.includes("Сами"), true);
+    assert.equal(plan.includes("Подрядчику"), true);
+    assert.equal(plan.includes("Записать"), true);
+    assert.equal(plan.includes("заполните чеклист"), false);
+    assert.equal(plan.includes("CPL"), false);
     const week = renderDocument("/week");
     assert.equal(week.includes("Карточка на картах заполнена"), true);
     assert.equal(week.includes('name="weekCalls"'), true);
+    assert.equal(week.includes("Запуск после трёх галочек"), true);
+    assert.equal(week.includes("Что внести, чтобы в следующий раз"), false);
+    const card = renderDocument(
+      "/now",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+        siteUrl: "https://2gis.ru/moscow/firm/1",
+      }),
+    );
+    assert.equal(card.includes("Адрес похож на карточку 2ГИС"), true);
+    assert.equal(card.includes("Страницу мы не открывали"), true);
+    const site = renderDocument(
+      "/now",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 80_000, horizonWeeks: 6 },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+        siteUrl: "https://example.test/optics",
+      }),
+    );
+    assert.equal(site.includes("Категорию, бюджет и срок по адресу не угадываем"), true);
+    assert.equal(site.includes("Оптика"), true);
+    const readyWeek = renderDocument(
+      "/week",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+        ready: { card: true, phone: true, callLog: true },
+      }),
+    );
+    assert.equal(readyWeek.includes("Можно запускать"), true);
     const careful = renderDocument(
       "/moves",
       briefSource({

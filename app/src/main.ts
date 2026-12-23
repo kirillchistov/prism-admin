@@ -3,6 +3,8 @@ import type { LocalCategory, LocalForecast, ScenarioId } from "../../forecast/sr
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderDocument, renderPass } from "./pages.ts";
+import { appHref, pageFromPath } from "./routes.ts";
+import type { PictureAnswer, ReadyCheck, SituationPicture } from "./session.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { demoClientById } from "./demos.ts";
 import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
@@ -60,16 +62,158 @@ function forgetSource(): void {
   sessionStorage.removeItem(SESSION_KEY);
 }
 
-function kept(source: ScreenSource, patch: { brief?: ScreenSource["brief"]; scenarioId?: ScreenSource["scenarioId"]; origin?: ScreenSource["origin"]; exportText?: string | null; usefulness?: ScreenSource["usefulness"] }): Parameters<typeof encodeSession>[0] {
+function kept(
+  source: ScreenSource,
+  patch: {
+    brief?: ScreenSource["brief"];
+    scenarioId?: ScreenSource["scenarioId"];
+    origin?: ScreenSource["origin"];
+    exportText?: string | null;
+    usefulness?: ScreenSource["usefulness"];
+    siteUrl?: string | null;
+    picture?: ScreenSource["picture"] | null;
+    ready?: ScreenSource["ready"] | null;
+  },
+): Parameters<typeof encodeSession>[0] {
   const exportText = patch.exportText === undefined ? source.exportText : patch.exportText ?? undefined;
   const usefulness = patch.usefulness === undefined ? source.usefulness : patch.usefulness;
+  const siteUrl = patch.siteUrl === undefined ? source.siteUrl : patch.siteUrl ?? undefined;
+  const picture = patch.picture === undefined ? source.picture : patch.picture ?? undefined;
+  const ready = patch.ready === undefined ? source.ready : patch.ready ?? undefined;
   return {
     brief: patch.brief ?? source.brief,
     scenarioId: patch.scenarioId === undefined ? source.scenarioId : patch.scenarioId,
     origin: patch.origin ?? source.origin,
     ...(exportText ? { exportText } : {}),
     ...(usefulness ? { usefulness } : {}),
+    ...(siteUrl ? { siteUrl } : {}),
+    ...(picture ? { picture } : {}),
+    ...(ready ? { ready } : {}),
   };
+}
+
+function pictureFromForm(form: HTMLFormElement): SituationPicture | undefined {
+  const data = new FormData(form);
+  const read = (name: string): PictureAnswer | undefined => {
+    const value = String(data.get(name) ?? "");
+    return value === "yes" || value === "no" ? value : undefined;
+  };
+  const picture: SituationPicture = {};
+  const maps = read("maps");
+  const search = read("search");
+  const ads = read("ads");
+  const callsCounted = read("callsCounted");
+  if (maps) {
+    picture.maps = maps;
+  }
+  if (search) {
+    picture.search = search;
+  }
+  if (ads) {
+    picture.ads = ads;
+  }
+  if (callsCounted) {
+    picture.callsCounted = callsCounted;
+  }
+  return Object.keys(picture).length > 0 ? picture : undefined;
+}
+
+function readyFromForm(form: HTMLFormElement): ReadyCheck | undefined {
+  const ready: ReadyCheck = {};
+  if (form.querySelector<HTMLInputElement>("[name=card]")?.checked) {
+    ready.card = true;
+  }
+  if (form.querySelector<HTMLInputElement>("[name=phone]")?.checked) {
+    ready.phone = true;
+  }
+  if (form.querySelector<HTMLInputElement>("[name=callLog]")?.checked) {
+    ready.callLog = true;
+  }
+  return Object.keys(ready).length > 0 ? ready : undefined;
+}
+
+function bindCorridor(): void {
+  const start = document.querySelector<HTMLFormElement>("#corridor-start");
+  start?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#error");
+    if (error) {
+      error.textContent = "";
+    }
+    try {
+      const data = new FormData(start);
+      const brief = briefFromForm({
+        category: String(data.get("category") ?? ""),
+        monthlyBudgetRub: String(data.get("monthlyBudgetRub") ?? ""),
+        horizonWeeks: String(data.get("horizonWeeks") ?? ""),
+        priceGroup: "",
+        currentChannel: "",
+        currentSpendRub: "",
+        currentCalls: "",
+        cabinetPriceRub: "",
+        cabinetTermDays: "",
+      });
+      const source = readSource();
+      const recorded = weekRecords(source.brief);
+      if (recorded.length > 0 && source.origin === "brief") {
+        brief.weekCounts = recorded;
+      }
+      const forecast = runBrief(brief);
+      const scenario = forecast.scenarios.find((item) => item.id === "test_one_channel") ?? forecast.scenarios[0];
+      if (!scenario) {
+        throw new Error("В прогнозе нет сценария");
+      }
+      const siteUrl = String(data.get("siteUrl") ?? "").trim();
+      if (source.origin === "sample") {
+        writeSource({
+          brief,
+          scenarioId: scenario.id,
+          origin: "brief",
+          ...(siteUrl ? { siteUrl } : {}),
+        });
+      } else {
+        writeSource(kept(source, { brief, scenarioId: scenario.id, origin: "brief", siteUrl: siteUrl || null }));
+      }
+      location.assign(appHref("/now"));
+    } catch (caught) {
+      if (error) {
+        error.textContent = caught instanceof Error ? caught.message : "Не получилось сохранить";
+      }
+    }
+  });
+
+  document.querySelector("#open-sample")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    writeSource({ brief: sampleSource().brief, scenarioId: "test_one_channel", origin: "sample" });
+    location.assign(appHref("/now"));
+  });
+
+  const now = document.querySelector<HTMLFormElement>("#corridor-now");
+  now?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    writeSource(kept(readSource(), { picture: pictureFromForm(now) ?? null }));
+    location.assign(appHref("/moves"));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-move]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const scenarioId = button.dataset.move as ScenarioId;
+      const source = readSource();
+      const forecast = runBrief(source.brief);
+      if (!forecast.scenarios.some((item) => item.id === scenarioId)) {
+        return;
+      }
+      writeSource(kept(source, { scenarioId }));
+      paint();
+    });
+  });
+
+  const ready = document.querySelector<HTMLFormElement>("#corridor-ready");
+  ready?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    writeSource(kept(readSource(), { ready: readyFromForm(ready) ?? null }));
+    paint();
+  });
 }
 
 function readValues(source: HTMLFormElement): BriefFormValues {
@@ -218,7 +362,7 @@ function bindDrop(root: ParentNode): void {
       const brief = withoutWeek(source.brief, recordIndex);
       runBrief(brief);
       writeSource(kept(source, { brief }));
-      history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
+      history.replaceState(null, "", pageFromPath(location.pathname) === "week" ? appHref("/week") : `${location.pathname}${location.search}#plan`);
       paint();
     });
   });
@@ -253,7 +397,7 @@ function bindWeek(): void {
       delete brief.weekCount;
       runBrief(brief);
       writeSource(kept(source, { brief }));
-      history.replaceState(null, "", `${location.pathname}${location.search}#plan`);
+      history.replaceState(null, "", pageFromPath(location.pathname) === "week" ? appHref("/week") : `${location.pathname}${location.search}#plan`);
       paint();
     } catch (caught) {
       if (error) {
@@ -463,6 +607,74 @@ function bindAccount(): void {
   });
 }
 
+const TOUR_CAPTIONS = [
+  "В точках меньше людей, а отчёт подрядчика не говорит, что делать дальше.",
+  "Шесть ответов. Пустое поле числом не заполняется.",
+  "Куда отдать бюджет месяца и сколько можно потерять.",
+  "План на недели можно скопировать подрядчику.",
+  "Через неделю запись сверяется с потолком и диапазоном. Прогноз от этого не пересчитывается.",
+] as const;
+
+const TOUR_MS = 2400;
+let tourTimer = 0;
+
+function showTourStep(tour: HTMLElement, step: number): void {
+  const frames = [...tour.querySelectorAll<HTMLElement>(".tour-frame")];
+  const tabs = [...tour.querySelectorAll<HTMLButtonElement>("[data-tour]")];
+  const caption = tour.querySelector("#tour-caption");
+  const next = ((step % frames.length) + frames.length) % frames.length;
+  tour.dataset.step = String(next);
+  frames.forEach((frame, index) => {
+    frame.hidden = index !== next;
+  });
+  tabs.forEach((tab, index) => {
+    const on = index === next;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+    tab.classList.toggle("is-on", on);
+  });
+  if (caption) {
+    caption.textContent = TOUR_CAPTIONS[next] ?? "";
+  }
+  const bar = tour.querySelector<HTMLElement>(".tour-progress i");
+  if (bar) {
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = "";
+  }
+}
+
+function bindTour(): void {
+  window.clearInterval(tourTimer);
+  tourTimer = 0;
+  const tour = document.querySelector<HTMLElement>(".tour");
+  if (!tour) {
+    return;
+  }
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  showTourStep(tour, reduce ? 2 : 0);
+  const paused = () => tour.matches(":hover") || tour.contains(document.activeElement);
+  const play = () => {
+    window.clearInterval(tourTimer);
+    tourTimer = window.setInterval(() => {
+      if (!paused()) {
+        showTourStep(tour, Number(tour.dataset.step ?? "0") + 1);
+      }
+    }, TOUR_MS);
+  };
+  tour.querySelectorAll<HTMLButtonElement>("[data-tour]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      showTourStep(tour, Number(tab.dataset.tour));
+      if (!reduce) {
+        play();
+      }
+    });
+  });
+  if (reduce) {
+    return;
+  }
+  play();
+}
+
 function paint(): void {
   if (!app) {
     return;
@@ -478,6 +690,7 @@ function paint(): void {
   }
   app.innerHTML = renderDocument(location.pathname, readSource());
   bindDemo();
+  bindCorridor();
   bindChoices(document);
   bindCopy(document);
   bindDrop(document);
@@ -486,6 +699,7 @@ function paint(): void {
   bindUsefulness();
   bindHints(document);
   bindAccount();
+  bindTour();
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
     forgetSource();
     paint();

@@ -13,8 +13,21 @@ export const APP_ROUTES = [
   { path: "/profile", id: "profile", label: "Профиль", group: "Настройки" },
 ] as const;
 
+export const CORRIDOR_ROUTES = [
+  { path: "/start", id: "start", label: "Кто вы" },
+  { path: "/now", id: "now", label: "Что сейчас" },
+  { path: "/moves", id: "moves", label: "Ход" },
+  { path: "/plan", id: "plan", label: "План" },
+  { path: "/week", id: "week", label: "Неделя" },
+] as const;
+
 export type AppRoute = (typeof APP_ROUTES)[number];
-export type PageId = AppRoute["id"] | "landing";
+export type CorridorRoute = (typeof CORRIDOR_ROUTES)[number];
+export type PageId = AppRoute["id"] | CorridorRoute["id"] | "landing";
+
+export function isCorridorPage(page: PageId): page is CorridorRoute["id"] {
+  return CORRIDOR_ROUTES.some((route) => route.id === page);
+}
 
 export function readBase(): string {
   let value = "/";
@@ -46,5 +59,5 @@ export function pageFromPath(pathname: string, base = readBase()): PageId {
   if (path === "") {
     path = "/";
   }
-  return APP_ROUTES.find((route) => route.path === path)?.id ?? "landing";
+  return APP_ROUTES.find((route) => route.path === path)?.id ?? CORRIDOR_ROUTES.find((route) => route.path === path)?.id ?? "landing";
 }

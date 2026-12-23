@@ -1,9 +1,11 @@
 import { CALL_SOURCE_LABELS, CALL_SOURCES, CATEGORY_LABELS, channelByKey, channelsFor, explainForecast, formatRub, MEDICAL_AD_WARNING, planFor, runBrief, SOURCES, weekRecords } from "../../forecast/src/index.ts";
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
-import { APP_ROUTES, appHref, pageFromPath } from "./routes.ts";
+import { CORRIDOR_STEPS, moveByScenario, neighborPlaces, ownerMoves, pictureLabel, whyLine } from "./corridor.ts";
+import { APP_ROUTES, appHref, isCorridorPage, pageFromPath } from "./routes.ts";
 import { skillsByStatus } from "./skills.ts";
 import type { PageId } from "./routes.ts";
+import type { PictureAnswer } from "./session.ts";
 import { DEMO_CLIENTS, demoClient } from "./demos.ts";
 import type { DemoClient } from "./demos.ts";
 import { sampleSource } from "./session.ts";
@@ -129,7 +131,7 @@ function landing(): string {
           <a href="#example">Пример</a>
           <a href="#who">Кому</a>
         </nav>
-        <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Разобрать бюджет</a>
+        <a class="btn" href="${appHref("/start")}"><span class="btn-ico" aria-hidden="true">→</span>Разобрать бюджет</a>
       </div>
     </header>
     <section class="hero">
@@ -137,39 +139,89 @@ function landing(): string {
       <h1>Бюджет приводит <em>звонки и клиентов</em></h1>
       <p class="lede">За шесть вопросов подбираем канал, тестовый бюджет и диапазон звонков. План на неделю можно отдать подрядчику. Контроль звонков - остается вам</p>
       <div class="cta-row">
-        <a class="btn" href="${appHref("/demo")}"><span class="btn-ico" aria-hidden="true">→</span>Проверить свой план</a>
-        <a class="btn btn-ghost" href="${appHref("/dashboard")}">Смотреть пример</a>
+        <a class="btn" href="${appHref("/start")}"><span class="btn-ico" aria-hidden="true">→</span>Проверить свой план</a>
+        <a class="btn btn-ghost" href="${appHref("/now")}" id="open-sample">Смотреть пример</a>
         <a class="btn btn-ghost" href="${appHref("/clients")}">Клиенты</a>
+        <a class="btn btn-ghost" href="${appHref("/demo")}">Шесть вопросов</a>
       </div>
-      <div class="stage">
-        <div class="rail" aria-hidden="true">
-          <div><b>01</b><span>Бриф</span></div>
-          <div class="is-on"><b>02</b><span>Решение</span></div>
-          <div><b>03</b><span>План</span></div>
+      <div class="stage tour" id="tour" data-step="0">
+        <div class="rail" role="tablist" aria-label="Проход по экранам">
+          <button type="button" class="is-on" role="tab" data-tour="0" aria-selected="true"><b>01</b><span>Повод</span></button>
+          <button type="button" role="tab" data-tour="1" aria-selected="false"><b>02</b><span>Бриф</span></button>
+          <button type="button" role="tab" data-tour="2" aria-selected="false"><b>03</b><span>Решение</span></button>
+          <button type="button" role="tab" data-tour="3" aria-selected="false"><b>04</b><span>План</span></button>
+          <button type="button" role="tab" data-tour="4" aria-selected="false"><b>05</b><span>Неделя</span></button>
         </div>
         <div class="screen-frame">
-          <div class="ui-top">
-            <span class="ui-kicker">Решение · ${escapeHtml(category.toLowerCase())} · ${source.brief.horizonWeeks} недель</span>
-            <span class="tag">пример расчёта</span>
-          </div>
-          <div class="kpis">
-            <article class="kpi"><b>${escapeHtml(budget)}</b><span>бюджет месяца</span></article>
-            <article class="kpi"><b>${escapeHtml(spend)}</b><span>проверка · ${escapeHtml(channel)}</span></article>
-            <article class="kpi"><b>${escapeHtml(range)}</b><span>звонков за эту сумму</span></article>
-          </div>
-          <table class="sheet">
-            <tbody>
-              <tr><td>Канал</td><td>${escapeHtml(channel)}</td></tr>
-              <tr><td>На проверку</td><td>${escapeHtml(spend)}</td></tr>
-              <tr><td>Звонки</td><td>${escapeHtml(range)}</td></tr>
-              <tr class="total"><td>Остаётся у вас</td><td>${escapeHtml(kept)}</td></tr>
-            </tbody>
-          </table>
-          <ul class="check">
-            <li><span>Неделя 1</span><span>Запустить «${escapeHtml(channel)}» на ${escapeHtml(spend)}.</span></li>
-            ${followUp ? `<li><span>Дальше</span><span>${escapeHtml(followUp)}</span></li>` : ""}
-          </ul>
-          <p class="note">Пример расчёта. ${escapeHtml(basis)}</p>
+          <article class="tour-frame" data-frame="0">
+            <div class="ui-top">
+              <span class="ui-kicker">Повод · точки</span>
+              <span class="tag">задача месяца</span>
+            </div>
+            <p class="tour-lead">В точках меньше людей, чем месяц назад. Реклама уже идёт, а какие звонки она принесла — не видно.</p>
+            <ul class="check">
+              <li><span>Вопрос</span><span>Куда отдать бюджет этого месяца?</span></li>
+              <li><span>Нужно</span><span>Потолок потерь и план на следующие недели.</span></li>
+            </ul>
+          </article>
+          <article class="tour-frame" data-frame="1" hidden>
+            <div class="ui-top">
+              <span class="ui-kicker">Бриф · ${escapeHtml(category.toLowerCase())}</span>
+              <span class="tag">пример</span>
+            </div>
+            <table class="sheet">
+              <tbody>
+                <tr><td>Точки</td><td>${escapeHtml(category)}</td></tr>
+                <tr><td>Бюджет</td><td>${escapeHtml(budget)} в месяц</td></tr>
+                <tr><td>Срок</td><td>${source.brief.horizonWeeks} недель</td></tr>
+                <tr class="total"><td>Пустые поля</td><td>остаются пустыми</td></tr>
+              </tbody>
+            </table>
+          </article>
+          <article class="tour-frame" data-frame="2" hidden>
+            <div class="ui-top">
+              <span class="ui-kicker">Решение · ${escapeHtml(category.toLowerCase())} · ${source.brief.horizonWeeks} недель</span>
+              <span class="tag">пример расчёта</span>
+            </div>
+            <div class="kpis">
+              <article class="kpi"><b>${escapeHtml(budget)}</b><span>бюджет месяца</span></article>
+              <article class="kpi"><b>${escapeHtml(spend)}</b><span>проверка · ${escapeHtml(channel)}</span></article>
+              <article class="kpi"><b>${escapeHtml(range)}</b><span>звонков за эту сумму</span></article>
+            </div>
+            <table class="sheet">
+              <tbody>
+                <tr><td>Канал</td><td>${escapeHtml(channel)}</td></tr>
+                <tr><td>На проверку</td><td>${escapeHtml(spend)}</td></tr>
+                <tr><td>Звонки</td><td>${escapeHtml(range)}</td></tr>
+                <tr class="total"><td>Остаётся у вас</td><td>${escapeHtml(kept)}</td></tr>
+              </tbody>
+            </table>
+            <p class="note">Пример расчёта. ${escapeHtml(basis)}</p>
+          </article>
+          <article class="tour-frame" data-frame="3" hidden>
+            <div class="ui-top">
+              <span class="ui-kicker">План для подрядчика</span>
+              <span class="tag">${escapeHtml(range)} звонков</span>
+            </div>
+            <ul class="check">
+              <li><span>Неделя 1</span><span>Запустить «${escapeHtml(channel)}» на ${escapeHtml(spend)}.</span></li>
+              ${followUp ? `<li><span>Дальше</span><span>${escapeHtml(followUp)}</span></li>` : ""}
+              <li><span>Остаток</span><span>${escapeHtml(kept)} на счёте.</span></li>
+            </ul>
+          </article>
+          <article class="tour-frame" data-frame="4" hidden>
+            <div class="ui-top">
+              <span class="ui-kicker">Неделя 1 · факт примера</span>
+              <span class="tag">не замер кабинета</span>
+            </div>
+            <ul class="check">
+              <li><span>Запись</span><span>2 000 ₽, 8 звонков, источник: карта.</span></li>
+              <li><span>Чтение</span><span>В пределах потолка ${escapeHtml(spend)}. Внутри диапазона ${escapeHtml(range)}.</span></li>
+              <li><span>Решение</span><span>Ту же проверку продолжаем.</span></li>
+            </ul>
+          </article>
+          <p class="tour-caption" id="tour-caption">В точках меньше людей, а отчёт подрядчика не говорит, что делать дальше.</p>
+          <div class="tour-progress" aria-hidden="true"><i></i></div>
         </div>
       </div>
     </section>
@@ -740,11 +792,149 @@ function profile(view: ScreenView): string {
     </section></div>`;
 }
 
+function pictureSelect(name: string, value: PictureAnswer | undefined): string {
+  return `<select name="${name}"><option value=""${value ? "" : " selected"}>Не знаю</option><option value="yes"${value === "yes" ? " selected" : ""}>Да</option><option value="no"${value === "no" ? " selected" : ""}>Нет</option></select>`;
+}
+
+function corridorNav(page: PageId): string {
+  const items = CORRIDOR_STEPS.map((step) => {
+    const current = step.id === page ? ` aria-current="step"` : "";
+    return `<li><a href="${appHref(step.path)}"${current}>${escapeHtml(step.label)}</a></li>`;
+  }).join("");
+  return `<nav class="pass corridor-pass" aria-label="Путь собственника"><ol>${items}</ol></nav>`;
+}
+
+function corridorHead(title: string, lead: string): string {
+  return `<header class="page-head"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p></header>`;
+}
+
+function startScreen(source: ScreenSource): string {
+  const own = source.origin === "brief";
+  const category = own ? source.brief.category : "";
+  const budget = own ? String(source.brief.monthlyBudgetRub) : "";
+  const weeks = own ? String(source.brief.horizonWeeks) : "";
+  return `<div class="screen corridor">
+    ${corridorNav("start")}
+    ${corridorHead("Кто вы", "Три ответа. Адрес можно вставить, сайт мы не обходим. Остальное можно не знать.")}
+    <form id="corridor-start" class="panel">
+      <label>Адрес сайта или страницы точки<input name="siteUrl" type="text" value="${escapeHtml(source.siteUrl ?? "")}" placeholder="если есть" /></label>
+      <label>Точки<select name="category" required><option value="">Выберите</option><option value="optics"${selected(category, "optics")}>Оптика</option><option value="clinic"${selected(category, "clinic")}>Клиника</option><option value="autoservice"${selected(category, "autoservice")}>Автосервис</option><option value="fitness"${selected(category, "fitness")}>Фитнес</option></select></label>
+      <label>Бюджет в месяц, ₽<input name="monthlyBudgetRub" type="number" min="0" step="1" value="${escapeHtml(budget)}" required /></label>
+      <label>Срок, недели<input name="horizonWeeks" type="number" min="1" step="1" value="${escapeHtml(weeks)}" required /></label>
+      <button class="btn" type="submit">Дальше</button>
+      <p id="error" role="alert"></p>
+    </form>
+    <p class="subhead"><a href="${appHref("/now")}" id="open-sample">Открыть пример оптики</a></p>
+  </div>`;
+}
+
+function nowScreen(source: ScreenSource): string {
+  const view = viewOf(source);
+  const picture = source.picture;
+  const places = neighborPlaces(source).map((name) => `<li>${escapeHtml(name)}</li>`).join("");
+  const site = source.siteUrl ? `<p>Адрес сохранён: ${escapeHtml(source.siteUrl)}. Сайт мы не обходили.</p>` : `<p>Адреса нет. Картину собираем с ваших ответов.</p>`;
+  return `<div class="screen corridor">
+    ${corridorNav("now")}
+    ${banner(source)}
+    ${corridorHead("Что сейчас", "Короткая картина. Пустой ответ числом не заполняется.")}
+    ${site}
+    <form id="corridor-now" class="panel">
+      <label>Вас видно на картах?${pictureSelect("maps", picture?.maps)}</label>
+      <label>Вас находят в поиске?${pictureSelect("search", picture?.search)}</label>
+      <label>Реклама уже идёт?${pictureSelect("ads", picture?.ads)}</label>
+      <label>Звонки считаете?${pictureSelect("callsCounted", picture?.callsCounted)}</label>
+      <button class="btn" type="submit">Дальше</button>
+    </form>
+    <section class="block"><div class="block-head"><div><h2>Сейчас</h2></div></div>
+      <ul class="check">
+        <li><span>Карты</span><span>${escapeHtml(pictureLabel(picture?.maps))}</span></li>
+        <li><span>Поиск</span><span>${escapeHtml(pictureLabel(picture?.search))}</span></li>
+        <li><span>Реклама</span><span>${escapeHtml(pictureLabel(picture?.ads))}</span></li>
+        <li><span>Звонки</span><span>${escapeHtml(pictureLabel(picture?.callsCounted))}</span></li>
+      </ul>
+    </section>
+    <section class="block"><div class="block-head"><div><h2>Где обычно ищут соседей</h2><p class="subhead">Типичные площадки категории «${escapeHtml(CATEGORY_LABELS[view.source.brief.category])}». Чужих ставок и бюджетов здесь нет.</p></div></div>
+      <ul>${places}</ul>
+    </section>
+  </div>`;
+}
+
+function movesScreen(source: ScreenSource): string {
+  const view = viewOf(source);
+  const cards = ownerMoves(source)
+    .map((move) => {
+      const chosen = move.available && move.scenarioId === view.scenario.id;
+      const figures = move.available
+        ? `<p>Уходит ${escapeHtml(formatRub(move.spendRub ?? 0))}. Остаётся ${escapeHtml(formatRub(move.unspentRub ?? 0))}. Потолок потерь ${escapeHtml(formatRub(move.ceilingRub ?? 0))}.</p><p>${escapeHtml(move.callsLabel)}.</p>`
+        : `<p>Этот ход сейчас недоступен.</p>`;
+      const action = move.available && move.scenarioId
+        ? `<button class="btn${chosen ? "" : " btn-ghost"}" type="button" data-move="${escapeHtml(move.scenarioId)}">${chosen ? "Этот ход выбран" : "Выбрать ход"}</button>`
+        : "";
+      return `<article class="block${chosen ? " is-chosen" : ""}"><div class="block-head"><div><h2>${escapeHtml(move.title)}</h2><p class="subhead">${escapeHtml(move.note)}</p></div></div>${figures}${action}</article>`;
+    })
+    .join("");
+  const warning = source.brief.category === "clinic" ? `<p>${escapeHtml(MEDICAL_AD_WARNING)}</p>` : "";
+  return `<div class="screen corridor">
+    ${corridorNav("moves")}
+    ${banner(source)}
+    ${corridorHead("Зачем и какой ход", whyLine(source))}
+    ${warning}
+    <div class="stack">${cards}</div>
+    <p><a class="btn" href="${appHref("/plan")}">К плану</a></p>
+  </div>`;
+}
+
+function planScreen(source: ScreenSource): string {
+  const view = viewOf(source);
+  const move = moveByScenario(source, source.scenarioId);
+  return `<div class="screen corridor">
+    ${corridorNav("plan")}
+    ${banner(source)}
+    ${corridorHead("План", `Ход «${move.title}». Что сделать самому, что отдать подрядчику и что записать.`)}
+    <section id="plan" class="block">${renderPlan(view.forecast, view.scenario.id)}</section>
+    <p><a class="btn" href="${appHref("/week")}">К неделе</a></p>
+  </div>`;
+}
+
+function weekScreen(source: ScreenSource): string {
+  const view = viewOf(source);
+  const ready = source.ready;
+  const tick = (name: string, checked: boolean | undefined, label: string) =>
+    `<label class="ready-tick"><input type="checkbox" name="${name}"${checked ? " checked" : ""} /> ${escapeHtml(label)}</label>`;
+  const decision = view.scenario.weekDecision
+    ? `<p class="week-beside">${RULE} ${escapeHtml(view.scenario.weekDecision.text)}</p>`
+    : `<p class="subhead">После записи появится одна фраза: продолжать или остановить.</p>`;
+  return `<div class="screen corridor">
+    ${corridorNav("week")}
+    ${banner(source)}
+    ${corridorHead("Неделя", "Сначала готовность, потом запись расхода и звонков.")}
+    <form id="corridor-ready" class="panel">
+      ${tick("card", ready?.card, "Карточка на картах заполнена: категория, адрес, часы.")}
+      ${tick("phone", ready?.phone, "Телефон на карточке принимает звонок.")}
+      ${tick("callLog", ready?.callLog, "Есть куда записать звонок и откуда он пришёл.")}
+      <button class="btn" type="submit">Сохранить готовность</button>
+    </form>
+    <section id="sheet" class="block">${renderMeasure(view.forecast, view.scenario.id)}${weekForm(view)}</section>
+    ${weekFactNote(view.forecast)}
+    ${decision}
+  </div>`;
+}
+
 function pageBody(page: PageId, source: ScreenSource): string {
   const view = page === "landing" ? null : viewOf(source);
   switch (page) {
     case "landing":
       return landing();
+    case "start":
+      return startScreen(source);
+    case "now":
+      return nowScreen(source);
+    case "moves":
+      return movesScreen(source);
+    case "plan":
+      return planScreen(source);
+    case "week":
+      return weekScreen(source);
     case "demo":
       return `<div class="screen">${renderPass("demo", source)}${screenHead("Бриф", "Шесть ответов, и мы покажем варианты.", "hint-brief", "У каждой цифры останется подпись. План возьмём из выбранного варианта.")}${weekFactNote((view as ScreenView).forecast)}${demoForm(source.brief)}<section id="result" class="stack"></section><section id="plan" class="block"></section><section id="sheet" class="block"></section></div>`;
     case "dashboard":
@@ -793,6 +983,9 @@ export function renderDocument(pathname: string, source: ScreenSource = sampleSo
   const body = pageBody(page, source);
   if (page === "landing") {
     return body;
+  }
+  if (isCorridorPage(page)) {
+    return `<div class="corridor-shell"><header class="corridor-top">${brand()}<a href="${appHref("/dashboard")}">Разбор</a></header><main class="content">${body}</main></div>`;
   }
   return `<div class="shell">${sidebar(page)}<main class="content">${body}</main></div>`;
 }

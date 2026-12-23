@@ -183,6 +183,39 @@ p { margin: 0; }
 
 .footer { color: var(--muted); }
 
+.corridor-shell { min-height: 100vh; background: #f3f5f8; }
+.corridor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.corridor-top a:not(.brand) { color: var(--muted); font-weight: 600; text-decoration: none; }
+.corridor { max-width: 760px; }
+.corridor .panel { display: grid; gap: 0.85rem; }
+.corridor .ready-tick { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 600; }
+.corridor .is-chosen { outline: 2px solid #155eef; }
+.corridor .check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.corridor .check li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
 .shell { display: grid; grid-template-columns: 16.5rem 1fr; min-height: 100vh; }
 
 .sidebar {
@@ -665,6 +698,8 @@ form.review-form textarea { width: 100%; resize: vertical; }
 }
 
 .landing .stage {
+  max-width: 760px;
+  margin: 0 auto;
   text-align: left;
   padding: 18px;
   border: 1px solid #fff;
@@ -675,12 +710,24 @@ form.review-form textarea { width: 100%; resize: vertical; }
 
 .landing .rail {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   margin-bottom: 14px;
 }
 
-.landing .rail div { color: var(--muted); text-align: center; }
+.landing .rail button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+}
+.landing .rail button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
 .landing .rail b {
   display: block;
   width: 28px;
@@ -696,6 +743,53 @@ form.review-form textarea { width: 100%; resize: vertical; }
 .landing .rail span { display: block; font-size: 13px; font-weight: 600; }
 .landing .rail .is-on { color: var(--ink); }
 .landing .rail .is-on b { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+.landing .tour-frame[hidden] { display: none; }
+.landing .tour-frame {
+  min-height: 268px;
+  animation: tour-in 0.35s ease;
+}
+.landing .tour-lead { margin: 0 0 12px; font-size: 16px; }
+.landing .tour-caption {
+  min-height: 2.6em;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.landing .tour-progress {
+  height: 3px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.landing .tour-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--blue);
+  transform-origin: left center;
+  animation: tour-bar 2.4s linear;
+}
+.landing .tour:hover .tour-progress i,
+.landing .tour:focus-within .tour-progress i {
+  animation-play-state: paused;
+}
+
+@keyframes tour-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tour-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .tour-frame { animation: none; }
+  .landing .tour-progress { display: none; }
+}
 
 .landing .screen-frame {
   padding: 16px 16px 18px;
@@ -842,6 +936,9 @@ form.review-form textarea { width: 100%; resize: vertical; }
 
 @media (max-width: 900px) {
   .landing .nav-links { display: none; }
+  .landing .rail { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .landing .rail span { font-size: 11px; }
+  .landing .tour-frame { min-height: 340px; }
   .landing .loop, .landing .split, .landing .split.reverse, .landing .who, .landing .kpis { grid-template-columns: 1fr; }
   .landing .split.reverse .copy { order: 0; }
   .landing .check li { flex-direction: column; gap: 4px; }

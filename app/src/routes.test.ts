@@ -9,6 +9,8 @@ describe("pages base", () => {
     assert.equal(appHref("/demo", "/"), "/demo");
     assert.equal(appHref("/", "/"), "/");
     assert.equal(pageFromPath("/dashboard", "/"), "dashboard");
+    assert.equal(pageFromPath("/start", "/"), "start");
+    assert.equal(pageFromPath("/week", "/"), "week");
     assert.equal(pageFromPath("/", "/"), "landing");
   });
 

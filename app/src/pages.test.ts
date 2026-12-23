@@ -49,6 +49,10 @@ describe("landing and demo shell", () => {
     assert.match(landing, /10 000 ₽/);
     assert.match(landing, /6–34/);
     assert.equal(landing.includes("Остаётся у вас"), true);
+    assert.equal(landing.includes('id="tour"'), true);
+    assert.equal(landing.includes("Куда отдать бюджет этого месяца?"), true);
+    assert.equal(landing.includes("Ту же проверку продолжаем."), true);
+    assert.equal(landing.includes("источник: карта"), true);
     assert.equal(landing.includes("не чат"), false);
     assert.equal(landing.includes("Выручку не обещаем"), false);
     assert.equal(landing.includes("рекламу не запускаем"), false);
@@ -658,5 +662,65 @@ describe("landing and demo shell", () => {
       assert.equal(html.includes(`>${route.label}<`), true, route.path);
       assert.equal(html.includes("<h1>"), true, route.path);
     }
+  });
+
+  it("walks the owner corridor without the thirteen-section menu", () => {
+    const landing = renderDocument("/");
+    assert.equal(landing.includes('href="/start"'), true);
+    assert.equal(landing.includes('id="open-sample"'), true);
+    const start = renderDocument("/start");
+    assert.equal(start.includes('class="sidebar"'), false);
+    assert.equal(start.includes("Дашборд"), false);
+    assert.equal(start.includes('aria-label="Путь собственника"'), true);
+    assert.equal(start.includes("Кто вы"), true);
+    assert.equal(start.includes('name="siteUrl"'), true);
+    assert.equal(start.includes('name="priceGroup"'), false);
+    const now = renderDocument("/now");
+    assert.equal(now.includes("Что сейчас"), true);
+    assert.equal(now.includes("не названо"), true);
+    assert.equal(now.includes("Чужих ставок"), true);
+    assert.equal(now.includes("2ГИС"), true);
+    const moves = renderDocument("/moves");
+    assert.equal(moves.includes("Осторожно"), true);
+    assert.equal(moves.includes("Обычно"), true);
+    assert.equal(moves.includes("Смелее"), true);
+    assert.match(moves, /10 000 ₽/);
+    assert.match(moves, /6–34/);
+    assert.equal(moves.includes("Больший расход ядро не считает"), true);
+    assert.equal(moves.includes("Заработано"), false);
+    const plan = renderDocument("/plan");
+    assert.equal(plan.includes("Запустить только «2ГИС»"), true);
+    const week = renderDocument("/week");
+    assert.equal(week.includes("Карточка на картах заполнена"), true);
+    assert.equal(week.includes('name="weekCalls"'), true);
+    const careful = renderDocument(
+      "/moves",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "do_not_spend",
+        origin: "brief",
+      }),
+    );
+    assert.equal(careful.includes("Этот ход выбран"), true);
+    assert.equal(careful.includes("Потолок потерь 0 ₽"), true);
+    const pictured = decodeSession(
+      encodeSession({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        siteUrl: "https://example.test/optics",
+        picture: { ads: "yes" },
+      }),
+    );
+    assert.equal(pictured?.siteUrl, "https://example.test/optics");
+    assert.equal(pictured?.picture?.ads, "yes");
+    assert.equal(pictured?.picture?.maps, undefined);
+    const blankPicture = decodeSession(
+      JSON.stringify({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        picture: { maps: "maybe" },
+      }),
+    );
+    assert.equal(blankPicture?.picture, undefined);
   });
 });

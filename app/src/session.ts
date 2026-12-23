@@ -7,6 +7,20 @@ export const SESSION_KEY = "prismb.brief";
 const SCENARIO_IDS: readonly ScenarioId[] = ["do_not_spend", "hold", "test_one_channel", "maps_cabinet"];
 
 export type UsefulnessScore = 1 | 2 | 3 | 4 | 5;
+export type PictureAnswer = "yes" | "no";
+
+export interface SituationPicture {
+  maps?: PictureAnswer;
+  search?: PictureAnswer;
+  ads?: PictureAnswer;
+  callsCounted?: PictureAnswer;
+}
+
+export interface ReadyCheck {
+  card?: boolean;
+  phone?: boolean;
+  callLog?: boolean;
+}
 
 export interface SavedBrief {
   brief: LocalBrief;
@@ -17,6 +31,12 @@ export interface SavedBrief {
   exportText?: string;
   /** Owner's score after the plan. The forecast does not read it. */
   usefulness?: UsefulnessScore;
+  /** Site or card address. Stored, not fetched. */
+  siteUrl?: string;
+  /** Owner answers about the current picture. Empty stays empty. */
+  picture?: SituationPicture;
+  /** Readiness ticks before launch. The forecast does not read them. */
+  ready?: ReadyCheck;
 }
 
 export interface ScreenSource {
@@ -25,6 +45,9 @@ export interface ScreenSource {
   origin: "sample" | "brief";
   exportText?: string;
   usefulness?: UsefulnessScore;
+  siteUrl?: string;
+  picture?: SituationPicture;
+  ready?: ReadyCheck;
 }
 
 function usefulnessOf(value: unknown): UsefulnessScore | undefined {
@@ -32,6 +55,53 @@ function usefulnessOf(value: unknown): UsefulnessScore | undefined {
     return value;
   }
   return undefined;
+}
+
+function pictureAnswer(value: unknown): PictureAnswer | undefined {
+  return value === "yes" || value === "no" ? value : undefined;
+}
+
+function pictureOf(value: unknown): SituationPicture | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const raw = value as Record<string, unknown>;
+  const picture: SituationPicture = {};
+  const maps = pictureAnswer(raw.maps);
+  const search = pictureAnswer(raw.search);
+  const ads = pictureAnswer(raw.ads);
+  const callsCounted = pictureAnswer(raw.callsCounted);
+  if (maps) {
+    picture.maps = maps;
+  }
+  if (search) {
+    picture.search = search;
+  }
+  if (ads) {
+    picture.ads = ads;
+  }
+  if (callsCounted) {
+    picture.callsCounted = callsCounted;
+  }
+  return Object.keys(picture).length > 0 ? picture : undefined;
+}
+
+function readyOf(value: unknown): ReadyCheck | undefined {
+  if (!value || typeof value !== "object") {
+    return undefined;
+  }
+  const raw = value as Record<string, unknown>;
+  const ready: ReadyCheck = {};
+  if (raw.card === true) {
+    ready.card = true;
+  }
+  if (raw.phone === true) {
+    ready.phone = true;
+  }
+  if (raw.callLog === true) {
+    ready.callLog = true;
+  }
+  return Object.keys(ready).length > 0 ? ready : undefined;
 }
 
 export function sampleSource(): ScreenSource {
@@ -50,6 +120,16 @@ export function briefSource(saved: SavedBrief): ScreenSource {
   }
   if (saved.usefulness) {
     source.usefulness = saved.usefulness;
+  }
+  const siteUrl = saved.siteUrl?.trim();
+  if (siteUrl) {
+    source.siteUrl = siteUrl;
+  }
+  if (saved.picture) {
+    source.picture = saved.picture;
+  }
+  if (saved.ready) {
+    source.ready = saved.ready;
   }
   return source;
 }
@@ -73,12 +153,18 @@ export function decodeSession(raw: string | null): SavedBrief | null {
         ? parsed.scenarioId
         : null;
     const usefulness = usefulnessOf(parsed.usefulness);
+    const picture = pictureOf(parsed.picture);
+    const ready = readyOf(parsed.ready);
+    const siteUrl = typeof parsed.siteUrl === "string" ? parsed.siteUrl.trim() : "";
     return {
       brief: parsed.brief,
       scenarioId,
       origin: parsed.origin === "sample" ? "sample" : "brief",
       ...(typeof parsed.exportText === "string" && parsed.exportText.trim() ? { exportText: parsed.exportText.trim() } : {}),
       ...(usefulness ? { usefulness } : {}),
+      ...(siteUrl ? { siteUrl } : {}),
+      ...(picture ? { picture } : {}),
+      ...(ready ? { ready } : {}),
     };
   } catch {
     return null;

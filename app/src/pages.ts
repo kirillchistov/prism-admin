@@ -2,11 +2,11 @@ import { CALL_SOURCE_LABELS, CALL_SOURCES, CATEGORY_LABELS, channelByKey, channe
 import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenario } from "../../forecast/src/index.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { planPlainText } from "./plan-text.ts";
-import { CORRIDOR_STEPS, launchLine, moveByScenario, neighborPlaces, ownerMoves, ownerRecordSteps, ownerSelfSteps, pictureLabel, readAddress, whyLine } from "./corridor.ts";
+import { CORRIDOR_STEPS, launchLine, moveByScenario, neighborCardNote, neighborPlaces, ownerMoves, ownerRecordSteps, ownerSelfSteps, pictureLabel, readAddress, whyLine } from "./corridor.ts";
 import { APP_ROUTES, appHref, isCorridorPage, pageFromPath } from "./routes.ts";
 import { skillsByStatus } from "./skills.ts";
 import type { PageId } from "./routes.ts";
-import type { PictureAnswer } from "./session.ts";
+import type { NeighborCard, PictureAnswer } from "./session.ts";
 import { DEMO_CLIENTS, demoClient } from "./demos.ts";
 import type { DemoClient } from "./demos.ts";
 import { sampleSource } from "./session.ts";
@@ -854,6 +854,39 @@ function startScreen(source: ScreenSource): string {
   </div>`;
 }
 
+function neighborFields(neighbors: NeighborCard[] | undefined): string {
+  return [0, 1, 2]
+    .map((index) => {
+      const card = neighbors?.[index];
+      const name = card?.name ?? "";
+      const siteUrl = card?.siteUrl ?? "";
+      return `<fieldset class="neighbor-slot">
+        <legend>Сосед ${index + 1}</legend>
+        <label>Имя<input name="neighborName${index}" type="text" value="${escapeHtml(name)}" placeholder="если знаете" /></label>
+        <label>Адрес карточки или сайта<input name="neighborUrl${index}" type="text" value="${escapeHtml(siteUrl)}" placeholder="если есть" /></label>
+      </fieldset>`;
+    })
+    .join("");
+}
+
+function neighborCards(source: ScreenSource): string {
+  const cards = source.neighbors ?? [];
+  if (cards.length === 0) {
+    return `<p>Соседей вы не назвали. Ниже только типичные площадки категории.</p>`;
+  }
+  return cards
+    .map((card) => {
+      const address = card.siteUrl ? `<p class="subhead">${escapeHtml(card.siteUrl)}</p>` : "";
+      return `<article class="neighbor-card">
+        <h3>${escapeHtml(card.name)}</h3>
+        ${address}
+        <p>${escapeHtml(neighborCardNote(card))}</p>
+        <p>Ставку и бюджет соседа не знаем.</p>
+      </article>`;
+    })
+    .join("");
+}
+
 function nowScreen(source: ScreenSource): string {
   const view = viewOf(source);
   const picture = source.picture;
@@ -868,6 +901,8 @@ function nowScreen(source: ScreenSource): string {
       <label>Вас находят в поиске?${pictureSelect("search", picture?.search)}</label>
       <label>Реклама уже идёт?${pictureSelect("ads", picture?.ads)}</label>
       <label>Звонки считаете?${pictureSelect("callsCounted", picture?.callsCounted)}</label>
+      <p class="subhead">Соседей можно назвать до трёх. Пустое имя карточку не создаёт. Страницу соседа мы не открываем.</p>
+      ${neighborFields(source.neighbors)}
       <button class="btn" type="submit">Дальше</button>
     </form>
     <section class="block"><div class="block-head"><div><h2>Сейчас</h2></div></div>
@@ -877,6 +912,9 @@ function nowScreen(source: ScreenSource): string {
         <li><span>Реклама</span><span>${escapeHtml(pictureLabel(picture?.ads))}</span></li>
         <li><span>Звонки</span><span>${escapeHtml(pictureLabel(picture?.callsCounted))}</span></li>
       </ul>
+    </section>
+    <section class="block"><div class="block-head"><div><h2>Соседи</h2><p class="subhead">Карточка появляется, только если вы назвали имя. Чужих ставок и бюджетов здесь нет.</p></div></div>
+      ${neighborCards(source)}
     </section>
     <section class="block"><div class="block-head"><div><h2>Где обычно ищут соседей</h2><p class="subhead">Типичные площадки категории «${escapeHtml(CATEGORY_LABELS[view.source.brief.category])}». Чужих ставок и бюджетов здесь нет.</p></div></div>
       <ul>${places}</ul>

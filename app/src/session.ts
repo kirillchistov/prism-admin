@@ -22,6 +22,11 @@ export interface ReadyCheck {
   callLog?: boolean;
 }
 
+export interface NeighborCard {
+  name: string;
+  siteUrl?: string;
+}
+
 export interface SavedBrief {
   brief: LocalBrief;
   scenarioId: ScenarioId | null;
@@ -37,6 +42,8 @@ export interface SavedBrief {
   picture?: SituationPicture;
   /** Readiness ticks before launch. The forecast does not read them. */
   ready?: ReadyCheck;
+  /** Neighbors the owner named. No bids and no budgets. */
+  neighbors?: NeighborCard[];
 }
 
 export interface ScreenSource {
@@ -48,6 +55,7 @@ export interface ScreenSource {
   siteUrl?: string;
   picture?: SituationPicture;
   ready?: ReadyCheck;
+  neighbors?: NeighborCard[];
 }
 
 function usefulnessOf(value: unknown): UsefulnessScore | undefined {
@@ -84,6 +92,29 @@ function pictureOf(value: unknown): SituationPicture | undefined {
     picture.callsCounted = callsCounted;
   }
   return Object.keys(picture).length > 0 ? picture : undefined;
+}
+
+function neighborsOf(value: unknown): NeighborCard[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined;
+  }
+  const cards: NeighborCard[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const raw = item as Record<string, unknown>;
+    const name = typeof raw.name === "string" ? raw.name.trim() : "";
+    if (!name) {
+      continue;
+    }
+    const siteUrl = typeof raw.siteUrl === "string" ? raw.siteUrl.trim() : "";
+    cards.push(siteUrl ? { name, siteUrl } : { name });
+    if (cards.length === 3) {
+      break;
+    }
+  }
+  return cards.length > 0 ? cards : undefined;
 }
 
 function readyOf(value: unknown): ReadyCheck | undefined {
@@ -131,6 +162,9 @@ export function briefSource(saved: SavedBrief): ScreenSource {
   if (saved.ready) {
     source.ready = saved.ready;
   }
+  if (saved.neighbors) {
+    source.neighbors = saved.neighbors;
+  }
   return source;
 }
 
@@ -155,6 +189,7 @@ export function decodeSession(raw: string | null): SavedBrief | null {
     const usefulness = usefulnessOf(parsed.usefulness);
     const picture = pictureOf(parsed.picture);
     const ready = readyOf(parsed.ready);
+    const neighbors = neighborsOf(parsed.neighbors);
     const siteUrl = typeof parsed.siteUrl === "string" ? parsed.siteUrl.trim() : "";
     return {
       brief: parsed.brief,
@@ -165,6 +200,7 @@ export function decodeSession(raw: string | null): SavedBrief | null {
       ...(siteUrl ? { siteUrl } : {}),
       ...(picture ? { picture } : {}),
       ...(ready ? { ready } : {}),
+      ...(neighbors ? { neighbors } : {}),
     };
   } catch {
     return null;

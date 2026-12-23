@@ -4,7 +4,7 @@ import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderDocument, renderPass } from "./pages.ts";
 import { appHref, pageFromPath } from "./routes.ts";
-import type { PictureAnswer, ReadyCheck, SituationPicture } from "./session.ts";
+import type { NeighborCard, PictureAnswer, ReadyCheck, SituationPicture } from "./session.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { demoClientById } from "./demos.ts";
 import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
@@ -73,6 +73,7 @@ function kept(
     siteUrl?: string | null;
     picture?: ScreenSource["picture"] | null;
     ready?: ScreenSource["ready"] | null;
+    neighbors?: ScreenSource["neighbors"] | null;
   },
 ): Parameters<typeof encodeSession>[0] {
   const exportText = patch.exportText === undefined ? source.exportText : patch.exportText ?? undefined;
@@ -80,6 +81,7 @@ function kept(
   const siteUrl = patch.siteUrl === undefined ? source.siteUrl : patch.siteUrl ?? undefined;
   const picture = patch.picture === undefined ? source.picture : patch.picture ?? undefined;
   const ready = patch.ready === undefined ? source.ready : patch.ready ?? undefined;
+  const neighbors = patch.neighbors === undefined ? source.neighbors : patch.neighbors ?? undefined;
   return {
     brief: patch.brief ?? source.brief,
     scenarioId: patch.scenarioId === undefined ? source.scenarioId : patch.scenarioId,
@@ -89,6 +91,7 @@ function kept(
     ...(siteUrl ? { siteUrl } : {}),
     ...(picture ? { picture } : {}),
     ...(ready ? { ready } : {}),
+    ...(neighbors ? { neighbors } : {}),
   };
 }
 
@@ -116,6 +119,20 @@ function pictureFromForm(form: HTMLFormElement): SituationPicture | undefined {
     picture.callsCounted = callsCounted;
   }
   return Object.keys(picture).length > 0 ? picture : undefined;
+}
+
+function neighborsFromForm(form: HTMLFormElement): NeighborCard[] | undefined {
+  const data = new FormData(form);
+  const cards: NeighborCard[] = [];
+  for (let index = 0; index < 3; index += 1) {
+    const name = String(data.get(`neighborName${index}`) ?? "").trim();
+    if (!name) {
+      continue;
+    }
+    const siteUrl = String(data.get(`neighborUrl${index}`) ?? "").trim();
+    cards.push(siteUrl ? { name, siteUrl } : { name });
+  }
+  return cards.length > 0 ? cards : undefined;
 }
 
 function readyFromForm(form: HTMLFormElement): ReadyCheck | undefined {
@@ -191,7 +208,7 @@ function bindCorridor(): void {
   const now = document.querySelector<HTMLFormElement>("#corridor-now");
   now?.addEventListener("submit", (event) => {
     event.preventDefault();
-    writeSource(kept(readSource(), { picture: pictureFromForm(now) ?? null }));
+    writeSource(kept(readSource(), { picture: pictureFromForm(now) ?? null, neighbors: neighborsFromForm(now) ?? null }));
     location.assign(appHref("/moves"));
   });
 

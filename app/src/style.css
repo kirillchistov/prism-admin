@@ -215,6 +215,24 @@ p { margin: 0; }
   border-radius: 12px;
   background: #fff;
 }
+.corridor .neighbor-slot {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.corridor .neighbor-slot legend { padding: 0 0.25rem; font-weight: 600; }
+.corridor .neighbor-card {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.corridor .neighbor-card h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+.corridor .neighbor-card p { margin: 0.25rem 0 0; }
 
 .shell { display: grid; grid-template-columns: 16.5rem 1fr; min-height: 100vh; }
 

@@ -1,6 +1,6 @@
 import { CATEGORY_LABELS, channelsFor, formatRub, measureFor, runBrief } from "../../forecast/src/index.ts";
 import type { LocalForecast, LocalScenario, ScenarioId } from "../../forecast/src/index.ts";
-import type { PictureAnswer, ScreenSource } from "./session.ts";
+import type { NeighborCard, PictureAnswer, ScreenSource } from "./session.ts";
 
 export const CORRIDOR_STEPS = [
   { path: "/start", id: "start", label: "Кто вы" },
@@ -38,6 +38,14 @@ export function neighborPlaces(source: ScreenSource): string[] {
   return channelsFor(source.brief.category)
     .slice(0, 3)
     .map((channel) => channel.name);
+}
+
+export function neighborCardNote(card: NeighborCard): string {
+  const reading = readAddress(card.siteUrl);
+  if (!reading) {
+    return "Адрес не назван. Страницу мы не открывали.";
+  }
+  return reading.note;
 }
 
 export function whyLine(source: ScreenSource): string {

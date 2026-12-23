@@ -682,6 +682,9 @@ describe("landing and demo shell", () => {
     assert.equal(now.includes("2ГИС"), true);
     assert.equal(now.includes("CPL"), false);
     assert.equal(now.includes("Адреса нет"), true);
+    assert.equal(now.includes("Соседей вы не назвали"), true);
+    assert.equal(now.includes('name="neighborName0"'), true);
+    assert.equal(now.includes("Ставку и бюджет соседа не знаем"), false);
     const moves = renderDocument("/moves");
     assert.equal(moves.includes("Осторожно"), true);
     assert.equal(moves.includes("Обычно"), true);
@@ -763,5 +766,41 @@ describe("landing and demo shell", () => {
       }),
     );
     assert.equal(blankPicture?.picture, undefined);
+    const named = renderDocument(
+      "/now",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+        neighbors: [
+          { name: "Оптика рядом", siteUrl: "https://2gis.ru/moscow/firm/2" },
+          { name: "Без адреса" },
+        ],
+      }),
+    );
+    assert.equal(named.includes("Оптика рядом"), true);
+    assert.equal(named.includes("Адрес похож на карточку 2ГИС"), true);
+    assert.equal(named.includes("Без адреса"), true);
+    assert.equal(named.includes("Адрес не назван"), true);
+    assert.equal(named.includes("Ставку и бюджет соседа не знаем"), true);
+    assert.equal(named.includes("Соседей вы не назвали"), false);
+    const keptNeighbors = decodeSession(
+      encodeSession({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        neighbors: [
+          { name: "  Оптика рядом  ", siteUrl: " https://2gis.ru/moscow/firm/2 " },
+          { name: "   ", siteUrl: "https://example.test/skip" },
+          { name: "Второй" },
+          { name: "Третий" },
+          { name: "Четвёртый" },
+        ],
+      }),
+    );
+    assert.deepEqual(keptNeighbors?.neighbors, [
+      { name: "Оптика рядом", siteUrl: "https://2gis.ru/moscow/firm/2" },
+      { name: "Второй" },
+      { name: "Третий" },
+    ]);
   });
 });

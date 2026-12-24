@@ -1,10 +1,20 @@
 import {
+  dealCostToDeal,
+  dealWeekDecision,
+  dealWeekFacts,
+  dealWeekReadings,
   formatRub,
   MARKETPLACE_LABELS,
+  marketProducts,
+  marketSiteCompare,
+  marketWeekDecision,
+  marketWeekFacts,
+  marketWeekReadings,
   runDealBrief,
   runMarketBrief,
+  skuRemainder,
 } from "../../forecast/src/index.ts";
-import type { DealScenario, DealScenarioId, MarketScenario, MarketScenarioId } from "../../forecast/src/index.ts";
+import type { DealScenario, DealScenarioId, MarketScenario, MarketScenarioId, MarketSku } from "../../forecast/src/index.ts";
 import { pictureLabel } from "./corridor.ts";
 import { appHref } from "./routes.ts";
 import type { PageId } from "./routes.ts";
@@ -39,6 +49,14 @@ function pictureSelect(name: string, value: PictureAnswer | undefined): string {
 function moneyValue(value: number | undefined): string {
   return value === undefined ? "" : String(value);
 }
+
+function tag(label: string, kind: string): string {
+  return `<span class="tag" data-kind="${escapeHtml(kind)}">${escapeHtml(label)}</span>`;
+}
+
+const FACT = tag("Факт", "fact");
+const RULE = tag("Правило", "rule");
+const DRAFT = tag("Черновик", "draft");
 
 function nav(steps: readonly { path: string; id: string; label: string }[], page: PageId): string {
   const items = steps
@@ -103,6 +121,8 @@ interface SegmentMove<Id extends string> {
   unspentRub: number | null;
   ceilingRub: number | null;
   resultLabel: string;
+  resultKind: "fact" | "rule";
+  spendKind: "fact" | "rule";
   note: string;
 }
 
@@ -121,6 +141,8 @@ export function marketMoves(source: MarketSource): SegmentMove<MarketScenarioId>
       unspentRub: stop.unspentRub,
       ceilingRub: stop.lossCeilingRub,
       resultLabel: stop.remainderLabel,
+      resultKind: stop.remainderRub === null ? "rule" : "fact",
+      spendKind: "rule",
       note: stop.summary,
     },
     {
@@ -131,6 +153,8 @@ export function marketMoves(source: MarketSource): SegmentMove<MarketScenarioId>
       unspentRub: usual?.unspentRub ?? null,
       ceilingRub: usual?.lossCeilingRub ?? null,
       resultLabel: usual?.remainderLabel ?? "Остаток не назван. Среднюю комиссию не подставляем.",
+      resultKind: usual?.remainderRub == null ? "rule" : "fact",
+      spendKind: usual?.id === "keep_promo" ? "fact" : "rule",
       note: usual?.summary ?? "Пока цена, комиссия, логистика, себестоимость и продвижение не названы все, обычный ход закрыт.",
     },
     {
@@ -141,6 +165,8 @@ export function marketMoves(source: MarketSource): SegmentMove<MarketScenarioId>
       unspentRub: null,
       ceilingRub: null,
       resultLabel: "Большую ставку ядро не считает.",
+      resultKind: "rule",
+      spendKind: "rule",
       note: "Чужих ставок и новой выручки здесь нет.",
     },
   ];
@@ -161,6 +187,8 @@ export function dealMoves(source: DealSource): SegmentMove<DealScenarioId>[] {
       unspentRub: stop.unspentRub,
       ceilingRub: stop.lossCeilingRub,
       resultLabel: stop.resultLabel,
+      resultKind: source.brief.currentInquiries === undefined && source.brief.currentDeals === undefined ? "rule" : "fact",
+      spendKind: "rule",
       note: stop.summary,
     },
     {
@@ -171,6 +199,8 @@ export function dealMoves(source: DealSource): SegmentMove<DealScenarioId>[] {
       unspentRub: usual?.unspentRub ?? null,
       ceilingRub: usual?.lossCeilingRub ?? null,
       resultLabel: usual?.resultLabel ?? stop.resultLabel,
+      resultKind: source.brief.currentInquiries === undefined && source.brief.currentDeals === undefined ? "rule" : "fact",
+      spendKind: usual ? "fact" : "rule",
       note: usual?.summary ?? "Сумму проверки не назвали, поэтому обычный ход закрыт.",
     },
     {
@@ -181,6 +211,8 @@ export function dealMoves(source: DealSource): SegmentMove<DealScenarioId>[] {
       unspentRub: null,
       ceilingRub: null,
       resultLabel: "Больший расход ядро не считает.",
+      resultKind: "rule",
+      spendKind: "rule",
       note: "Сделку из большей суммы не обещаем.",
     },
   ];
@@ -191,7 +223,7 @@ function moveCards<Id extends string>(moves: SegmentMove<Id>[], chosenId: string
     .map((move) => {
       const chosen = move.available && move.scenarioId === chosenId;
       const figures = move.available
-        ? `<p>Уходит ${escapeHtml(formatRub(move.spendRub ?? 0))}. Остаётся ${escapeHtml(formatRub(move.unspentRub ?? 0))}. Потолок потерь ${escapeHtml(formatRub(move.ceilingRub ?? 0))}.</p><p>${escapeHtml(move.resultLabel)}</p>`
+        ? `<p>${move.spendKind === "fact" ? FACT : RULE} Уходит ${escapeHtml(formatRub(move.spendRub ?? 0))}. Остаётся ${escapeHtml(formatRub(move.unspentRub ?? 0))}. Потолок потерь ${escapeHtml(formatRub(move.ceilingRub ?? 0))}.</p><p>${move.resultKind === "fact" ? FACT : RULE} ${escapeHtml(move.resultLabel)}</p>`
         : `<p>Этот ход сейчас недоступен.</p>`;
       const action =
         move.available && move.scenarioId
@@ -204,6 +236,88 @@ function moveCards<Id extends string>(moves: SegmentMove<Id>[], chosenId: string
 
 function launchLine(open: boolean, readyText: string): string {
   return open ? readyText : "Запуск после трёх галочек. Пока они пустые, неделю не считаем начатой.";
+}
+
+function namedMoney(label: string, value: number | undefined, empty: string): string {
+  return value === undefined ? empty : `${label} ${formatRub(value)}`;
+}
+
+function skuFactLines(sku: MarketSku | undefined): string[] {
+  if (!sku?.name.trim()) {
+    return ["Товар не назван."];
+  }
+  return [
+    `Товар: ${sku.name}.`,
+    namedMoney("Цена", sku.priceRub, "Цена не названа"),
+    namedMoney("Комиссия", sku.commissionRub, "Комиссия не названа"),
+    namedMoney("Логистика", sku.logisticsRub, "Логистика не названа"),
+    namedMoney("Себестоимость", sku.costRub, "Себестоимость не названа"),
+    namedMoney("Продвижение", sku.promoRub, "Продвижение не названо"),
+  ];
+}
+
+function shopCardDraft(source: MarketSource): string {
+  const marketplace = MARKETPLACE_LABELS[source.brief.marketplace];
+  const lines = skuFactLines(source.brief.sku);
+  return `${marketplace}. ${lines.join(" ")} Описание, фото и чужие цены черновик не дописывает.`;
+}
+
+function shopWeekReading(source: MarketSource): string {
+  const facts = marketWeekFacts(source.brief);
+  const readings = marketWeekReadings(source.brief);
+  if (facts.length === 0) {
+    return `<p class="subhead">Заказы, комиссия и продвижение за неделю пока не записаны.</p>`;
+  }
+  return facts
+    .map((fact, index) => {
+      const reading = readings[index];
+      return `<p class="week-beside">${FACT} ${escapeHtml(fact.text)} <button type="button" class="btn btn-ghost" data-drop-week="${index}">Убрать эту запись</button></p>${reading ? `<p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>` : ""}`;
+    })
+    .join("");
+}
+
+function skuFields(prefix: string, sku: MarketSku | undefined, title: string): string {
+  return `<fieldset><legend>${escapeHtml(title)}</legend>
+        <label>Товар<input name="${prefix}Name" type="text" value="${escapeHtml(sku?.name ?? "")}" placeholder="если есть" /></label>
+        <label>Цена продажи, ₽<input name="${prefix}PriceRub" type="number" min="1" step="1" value="${moneyValue(sku?.priceRub)}" /></label>
+        <label>Комиссия, ₽<input name="${prefix}CommissionRub" type="number" min="0" step="1" value="${moneyValue(sku?.commissionRub)}" /></label>
+        <label>Логистика, ₽<input name="${prefix}LogisticsRub" type="number" min="0" step="1" value="${moneyValue(sku?.logisticsRub)}" /></label>
+        <label>Себестоимость, ₽<input name="${prefix}CostRub" type="number" min="0" step="1" value="${moneyValue(sku?.costRub)}" /></label>
+        <label>Продвижение с продажи, ₽<input name="${prefix}PromoRub" type="number" min="0" step="1" value="${moneyValue(sku?.promoRub)}" /></label>
+      </fieldset>`;
+}
+
+function productRemainders(source: MarketSource): string {
+  return marketProducts(source.brief)
+    .slice(1)
+    .map((sku) => {
+      const remainder = skuRemainder(sku);
+      const label = remainder === null ? `${RULE} остаток не назван` : `${FACT} ${escapeHtml(formatRub(remainder))}`;
+      return `<li><span>${escapeHtml(sku.name)}</span><span>${label}</span></li>`;
+    })
+    .join("");
+}
+
+function dealWeekReading(source: DealSource): string {
+  const facts = dealWeekFacts(source.brief);
+  const readings = dealWeekReadings(source.brief);
+  if (facts.length === 0) {
+    return `<p class="subhead">Расход, заявки и разговоры за неделю пока не записаны.</p>`;
+  }
+  return facts
+    .map((fact, index) => {
+      const reading = readings[index];
+      return `<p class="week-beside">${FACT} ${escapeHtml(fact.text)} <button type="button" class="btn btn-ghost" data-drop-week="${index}">Убрать эту запись</button></p>${reading ? `<p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>` : ""}`;
+    })
+    .join("");
+}
+
+function dealLetterDraft(source: DealSource): string {
+  const cycle = source.brief.dealCycleWeeks === undefined ? "цикл не назван" : `цикл ${source.brief.dealCycleWeeks} недель`;
+  const test = source.brief.testSpendRub === undefined ? "сумма проверки не названа" : `проверка ${formatRub(source.brief.testSpendRub)}`;
+  const inquiries = source.brief.currentInquiries === undefined ? "заявки не названы" : `заявки: ${source.brief.currentInquiries}`;
+  const deals = source.brief.currentDeals === undefined ? "сделки не названы" : `сделки: ${source.brief.currentDeals}`;
+  return `Бюджет ${formatRub(source.brief.monthlyBudgetRub)}. Срок ${source.brief.horizonWeeks} недель. ${cycle}. ${test}. ${inquiries}. ${deals}. Текст объявления и обещание сделки черновик не дописывает.`;
 }
 
 export function renderShopPage(page: PageId, source: MarketSource): string {
@@ -243,15 +357,28 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
         <label>Логистика, ₽<input name="logisticsRub" type="number" min="0" step="1" value="${moneyValue(sku?.logisticsRub)}" /></label>
         <label>Себестоимость, ₽<input name="costRub" type="number" min="0" step="1" value="${moneyValue(sku?.costRub)}" /></label>
         <label>Продвижение с продажи, ₽<input name="promoRub" type="number" min="0" step="1" value="${moneyValue(sku?.promoRub)}" /></label>
+        ${skuFields("sku2", source.brief.moreSkus?.[0], "Второй товар")}
+        ${skuFields("sku3", source.brief.moreSkus?.[1], "Третий товар")}
+        ${skuFields("site", source.brief.ownSite, "Свой сайт")}
         <button class="btn" type="submit">Дальше</button>
       </form>
+      <section id="shop-export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Текст или CSV остаётся фактом этой площадки. Остаток из файла не считается.</p></div></div>
+        ${
+          source.exportText
+            ? `<p class="week-beside">${FACT} ${escapeHtml(source.exportText)} ${tag(`Источник · ${MARKETPLACE_LABELS[source.brief.marketplace]}`, "fact")}</p>`
+            : `<p class="subhead">Файла пока нет.</p>`
+        }
+        <form id="shop-export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="shop-export-error"></p><button class="btn" type="submit">Записать факт</button></form>
+      </section>
       <section class="block"><div class="block-head"><div><h2>Сейчас</h2></div></div>
         <ul class="check">
           <li><span>Выгрузка</span><span>${escapeHtml(pictureLabel(picture?.exportReady))}</span></li>
           <li><span>Комиссия</span><span>${escapeHtml(pictureLabel(picture?.commissionKnown))}</span></li>
           <li><span>Продвижение</span><span>${escapeHtml(pictureLabel(picture?.promoKnown))}</span></li>
           <li><span>Заказы</span><span>${escapeHtml(pictureLabel(picture?.ordersCounted))}</span></li>
-          <li><span>Остаток</span><span>${escapeHtml(forecast.remainderRub === null ? "не назван" : formatRub(forecast.remainderRub))}</span></li>
+          <li><span>Остаток</span><span>${forecast.remainderRub === null ? `${RULE} не назван` : `${FACT} ${escapeHtml(formatRub(forecast.remainderRub))}`}</span></li>
+          ${productRemainders(source)}
+          <li><span>Свой сайт</span><span>${escapeHtml(marketSiteCompare(source.brief))}</span></li>
         </ul>
       </section>
     </div>`;
@@ -279,6 +406,8 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
         : ["Оставляете названную ставку.", "Другие товары в этот ход не добавляете."];
     const contractor = [
       `Площадка: ${MARKETPLACE_LABELS[source.brief.marketplace]}.`,
+      ...marketProducts(source.brief).flatMap((item) => skuFactLines(item)),
+      marketSiteCompare(source.brief),
       scenario.summary,
       scenario.remainderLabel,
     ];
@@ -290,17 +419,19 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
       <section class="block"><div class="block-head"><div><h2>Сами</h2></div></div><ul class="check">${self.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
       <section class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div><ul class="check">${contractor.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
       <section class="block"><div class="block-head"><div><h2>Записать</h2></div></div><ul class="check">${record.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
+      <section class="block"><div class="block-head"><div><h2>Черновик карточки</h2><p class="subhead">Собран из площадки и названных сумм. Остаток он не заменяет.</p></div></div><p class="week-beside">${DRAFT} ${escapeHtml(shopCardDraft(source))}</p></section>
       <p><a class="btn" href="${appHref("/shop/week")}">К неделе</a></p>
     </div>`;
   }
   const ready = source.ready;
   const open = Boolean(ready?.skuCard && ready?.cabinet && ready?.orderLog);
+  const decision = marketWeekDecision(source.brief, scenario.id);
   const weeks = (source.brief.weekCounts ?? [])
     .map((week, index) => {
       const orders = week.orders === undefined ? "заказы не названы" : `заказы: ${week.orders}`;
       const commission = week.commissionRub === undefined ? "комиссия не названа" : `комиссия ${formatRub(week.commissionRub)}`;
       const promo = week.promoRub === undefined ? "продвижение не названо" : `продвижение ${formatRub(week.promoRub)}`;
-      return `<li><span>Запись ${index + 1}</span><span>${escapeHtml(`${orders}. ${commission}. ${promo}.`)}</span></li>`;
+      return `<li><span>Запись ${index + 1}</span><span>${escapeHtml(`${orders}. ${commission}. ${promo}.`)} <button type="button" class="btn btn-ghost" data-drop-week="${index}">Убрать эту запись</button></span></li>`;
     })
     .join("");
   return `<div class="screen corridor">
@@ -313,7 +444,7 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
       <label class="ready-tick"><input type="checkbox" name="orderLog"${ready?.orderLog ? " checked" : ""} /> Есть куда записать заказ и комиссию.</label>
       <button class="btn" type="submit">Сохранить готовность</button>
     </form>
-    <p class="week-beside">${escapeHtml(launchLine(open, "Готовность есть. Можно смотреть кабинет и потом записать факты недели."))}</p>
+    <p class="week-beside">${escapeHtml(launchLine(open, decision?.text ?? "Готовность есть. Можно смотреть кабинет и потом записать факты недели."))}</p>
     <form id="shop-week" class="panel">
       <label>Заказы за неделю<input name="orders" type="number" min="0" step="1" /></label>
       <label>Комиссия за неделю, ₽<input name="commissionRub" type="number" min="0" step="1" /></label>
@@ -321,6 +452,7 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
       <button class="btn" type="submit">Записать в бриф</button>
     </form>
     ${weeks ? `<section class="block"><div class="block-head"><div><h2>Записи</h2></div></div><ul class="check">${weeks}</ul></section>` : ""}
+    <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с названным продвижением и остатком. Остаток она не двигает.</p></div></div>${shopWeekReading(source)}</section>
   </div>`;
 }
 
@@ -358,12 +490,21 @@ export function renderDealPage(page: PageId, source: DealSource): string {
         <label>Сделки, если считали<input name="currentDeals" type="number" min="0" step="1" value="${moneyValue(source.brief.currentDeals)}" /></label>
         <button class="btn" type="submit">Дальше</button>
       </form>
+      <section id="deal-export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Текст или CSV остаётся фактом CRM или таблицы. Сделки из файла не считаются.</p></div></div>
+        ${
+          source.exportText
+            ? `<p class="week-beside">${FACT} ${escapeHtml(source.exportText)} ${tag("Источник · CRM или таблица", "fact")}</p>`
+            : `<p class="subhead">Файла пока нет.</p>`
+        }
+        <form id="deal-export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="deal-export-error"></p><button class="btn" type="submit">Записать факт</button></form>
+      </section>
       <section class="block"><div class="block-head"><div><h2>Сейчас</h2></div></div>
         <ul class="check">
           <li><span>Заявки</span><span>${escapeHtml(pictureLabel(picture?.inquiriesCounted))}</span></li>
           <li><span>CRM</span><span>${escapeHtml(pictureLabel(picture?.crmReady))}</span></li>
           <li><span>Связь со сделкой</span><span>${escapeHtml(pictureLabel(picture?.dealLinkKnown))}</span></li>
           <li><span>Названные сделки</span><span>${source.brief.currentDeals === undefined ? "не названо" : String(source.brief.currentDeals)}</span></li>
+          <li><span>Стоимость до сделки</span><span>${escapeHtml(dealCostToDeal(source.brief))}</span></li>
         </ul>
       </section>
     </div>`;
@@ -393,18 +534,20 @@ export function renderDealPage(page: PageId, source: DealSource): string {
       <section class="block"><div class="block-head"><div><h2>Сами</h2></div></div><ul class="check">${self.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
       <section class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div><ul class="check">${contractor.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
       <section class="block"><div class="block-head"><div><h2>Записать</h2></div></div><ul class="check">${record.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
+      <section class="block"><div class="block-head"><div><h2>Черновик письма</h2><p class="subhead">Собран из уже названных сумм. Сделку он не обещает.</p></div></div><p class="week-beside">${DRAFT} ${escapeHtml(dealLetterDraft(source))}</p></section>
       <p><a class="btn" href="${appHref("/deal/week")}">К неделе</a></p>
     </div>`;
   }
   const ready = source.ready;
   const open = Boolean(ready?.form && ready?.manager && ready?.inquiryLog);
+  const decision = dealWeekDecision(source.brief, scenario.id);
   const weeks = (source.brief.weekCounts ?? [])
     .map((week, index) => {
       const spend = week.spendRub === undefined ? "расход не назван" : `расход ${formatRub(week.spendRub)}`;
       const inquiries = week.inquiries === undefined ? "заявки не названы" : `заявки: ${week.inquiries}`;
       const talks = week.talks === undefined ? "разговоры не названы" : `разговоры: ${week.talks}`;
       const deals = week.deals === undefined ? "сделки не названы" : `сделки: ${week.deals}`;
-      return `<li><span>Запись ${index + 1}</span><span>${escapeHtml(`${spend}. ${inquiries}. ${talks}. ${deals}.`)}</span></li>`;
+      return `<li><span>Запись ${index + 1}</span><span>${escapeHtml(`${spend}. ${inquiries}. ${talks}. ${deals}.`)} <button type="button" class="btn btn-ghost" data-drop-week="${index}">Убрать эту запись</button></span></li>`;
     })
     .join("");
   return `<div class="screen corridor">
@@ -417,7 +560,7 @@ export function renderDealPage(page: PageId, source: DealSource): string {
       <label class="ready-tick"><input type="checkbox" name="inquiryLog"${ready?.inquiryLog ? " checked" : ""} /> Есть куда записать заявку и разговор.</label>
       <button class="btn" type="submit">Сохранить готовность</button>
     </form>
-    <p class="week-beside">${escapeHtml(launchLine(open, "Готовность есть. Можно запускать проверку и потом записать заявки."))}</p>
+    <p class="week-beside">${escapeHtml(launchLine(open, decision?.text ?? "Готовность есть. Можно запускать проверку и потом записать заявки."))}</p>
     <form id="deal-week" class="panel">
       <label>Расход за неделю, ₽<input name="spendRub" type="number" min="0" step="1" /></label>
       <label>Заявки за неделю<input name="inquiries" type="number" min="0" step="1" /></label>
@@ -426,5 +569,6 @@ export function renderDealPage(page: PageId, source: DealSource): string {
       <button class="btn" type="submit">Записать в бриф</button>
     </form>
     ${weeks ? `<section class="block"><div class="block-head"><div><h2>Записи</h2></div></div><ul class="check">${weeks}</ul></section>` : ""}
+    <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с названными заявками и разговорами. Сделку из расхода она не считает.</p></div></div>${dealWeekReading(source)}</section>
   </div>`;
 }

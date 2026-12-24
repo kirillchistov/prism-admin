@@ -1,4 +1,5 @@
 import { MAX_HORIZON_WEEKS } from "./channels.ts";
+import { formatRub } from "./twogis.ts";
 
 export const MARKETPLACES = ["wildberries", "ozon", "yandex_market"] as const;
 export type Marketplace = (typeof MARKETPLACES)[number];
@@ -29,6 +30,8 @@ export interface MarketBrief {
   monthlyBudgetRub: number;
   horizonWeeks: number;
   sku?: MarketSku;
+  moreSkus?: readonly MarketSku[];
+  ownSite?: MarketSku;
   weekCounts?: readonly MarketWeek[];
 }
 
@@ -82,17 +85,24 @@ function assertMarketBrief(brief: MarketBrief): void {
   if (!Number.isInteger(brief.horizonWeeks) || brief.horizonWeeks < 1) {
     throw new Error("horizonWeeks должен быть целым числом ≥ 1");
   }
-  const sku = brief.sku;
-  if (sku) {
+  const assertSku = (sku: MarketSku | undefined, emptyName: string) => {
+    if (!sku) {
+      return;
+    }
     if (!sku.name.trim()) {
-      throw new Error("У товара должно быть имя");
+      throw new Error(emptyName);
     }
     assertMoney(sku.priceRub, "priceRub", false);
     assertMoney(sku.commissionRub, "commissionRub", true);
     assertMoney(sku.logisticsRub, "logisticsRub", true);
     assertMoney(sku.costRub, "costRub", true);
     assertMoney(sku.promoRub, "promoRub", true);
+  };
+  assertSku(brief.sku, "У товара должно быть имя");
+  for (const sku of brief.moreSkus ?? []) {
+    assertSku(sku, "У товара должно быть имя");
   }
+  assertSku(brief.ownSite, "У своего сайта должно быть имя");
   for (const week of brief.weekCounts ?? []) {
     assertMoney(week.orders, "orders", true);
     assertMoney(week.commissionRub, "commissionRub", true);
@@ -179,4 +189,95 @@ export function runMarketBrief(brief: MarketBrief): MarketForecast {
     scenarios,
     warnings,
   };
+}
+
+export interface MarketWeekFact {
+  text: string;
+}
+
+export interface MarketWeekReading {
+  text: string;
+}
+
+export interface MarketWeekDecision {
+  text: string;
+}
+
+function weekHasFact(week: MarketWeek): boolean {
+  return week.orders !== undefined || week.commissionRub !== undefined || week.promoRub !== undefined;
+}
+
+function weekFactText(week: MarketWeek): string {
+  const orders = week.orders === undefined ? "заказы не названы" : `заказы: ${week.orders}`;
+  const commission = week.commissionRub === undefined ? "комиссия не названа" : `комиссия ${formatRub(week.commissionRub)}`;
+  const promo = week.promoRub === undefined ? "продвижение не названо" : `продвижение ${formatRub(week.promoRub)}`;
+  return `За неделю: ${orders}, ${commission}, ${promo}.`;
+}
+
+export function marketWeekFacts(brief: MarketBrief): MarketWeekFact[] {
+  return (brief.weekCounts ?? []).flatMap((week) => (weekHasFact(week) ? [{ text: weekFactText(week) }] : []));
+}
+
+export function marketWeekReadings(brief: MarketBrief): MarketWeekReading[] {
+  const namedPromo = brief.sku?.promoRub;
+  const remainderRub = skuRemainder(brief.sku);
+  return (brief.weekCounts ?? []).flatMap((week) => {
+    if (!weekHasFact(week)) {
+      return [];
+    }
+    const promo =
+      namedPromo === undefined
+        ? "Продвижение с продажи не названо."
+        : `Названное продвижение с продажи ${formatRub(namedPromo)}.`;
+    const remainder =
+      remainderRub === null
+        ? "Остаток не назван. Среднюю комиссию не подставляем."
+        : `Остаток с продажи остаётся ${formatRub(remainderRub)}.`;
+    return [{ text: `${promo} ${remainder} Запись недели остаток и новый прогноз прибыли не считает.` }];
+  });
+}
+
+export function marketWeekDecision(brief: MarketBrief, scenarioId: MarketScenarioId): MarketWeekDecision | null {
+  const latest = [...(brief.weekCounts ?? [])].reverse().find(weekHasFact);
+  if (!latest) {
+    return null;
+  }
+  if (skuRemainder(brief.sku) === null) {
+    return { text: "Остаток не назван. Среднюю комиссию не подставляем." };
+  }
+  if (scenarioId === "cut_promo") {
+    return { text: "Продвижение на этот товар не продолжаем. Остаток с продажи запись не двигает." };
+  }
+  if (scenarioId === "keep_promo") {
+    return { text: "Названную ставку оставляем. Остаток с продажи запись не двигает." };
+  }
+  return { text: "Продвижение не поднимаем. Остаток с продажи запись не двигает." };
+}
+
+export function marketProducts(brief: MarketBrief): MarketSku[] {
+  return [brief.sku, ...(brief.moreSkus ?? [])].filter((sku): sku is MarketSku => Boolean(sku?.name.trim()));
+}
+
+export function marketSiteCompare(brief: MarketBrief): string {
+  const marketplace = skuRemainder(brief.sku);
+  const site = skuRemainder(brief.ownSite);
+  if (marketplace === null || site === null) {
+    return "Сравнение со своим сайтом появляется, только когда все пять сумм названы и у товара, и у сайта.";
+  }
+  return `Площадка оставляет ${formatRub(marketplace)} с продажи. Свой сайт оставляет ${formatRub(site)}. Это названные суммы, не средние по рынку.`;
+}
+
+export function withoutMarketWeek(brief: MarketBrief, recordIndex: number): MarketBrief {
+  const records = brief.weekCounts ?? [];
+  if (!Number.isInteger(recordIndex) || recordIndex < 0 || recordIndex >= records.length) {
+    return brief;
+  }
+  const next: MarketBrief = { ...brief };
+  const rest = records.filter((_, index) => index !== recordIndex);
+  if (rest.length > 0) {
+    next.weekCounts = rest;
+  } else {
+    delete next.weekCounts;
+  }
+  return next;
 }

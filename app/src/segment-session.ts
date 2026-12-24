@@ -36,6 +36,8 @@ export interface SavedMarket {
   origin?: "sample" | "brief";
   picture?: MarketPicture;
   ready?: MarketReady;
+  /** Owner paste. The remainder does not read it. */
+  exportText?: string;
 }
 
 export interface SavedDeal {
@@ -44,6 +46,8 @@ export interface SavedDeal {
   origin?: "sample" | "brief";
   picture?: DealPicture;
   ready?: DealReady;
+  /** Owner paste. Deals are not read from it. */
+  exportText?: string;
 }
 
 export interface MarketSource {
@@ -52,6 +56,7 @@ export interface MarketSource {
   origin: "sample" | "brief";
   picture?: MarketPicture;
   ready?: MarketReady;
+  exportText?: string;
 }
 
 export interface DealSource {
@@ -60,6 +65,7 @@ export interface DealSource {
   origin: "sample" | "brief";
   picture?: DealPicture;
   ready?: DealReady;
+  exportText?: string;
 }
 
 export const SAMPLE_MARKET_BRIEF: MarketBrief = {
@@ -159,6 +165,7 @@ export function marketSource(saved: SavedMarket): MarketSource {
   };
   if (saved.picture) source.picture = saved.picture;
   if (saved.ready) source.ready = saved.ready;
+  if (saved.exportText) source.exportText = saved.exportText;
   return source;
 }
 
@@ -170,6 +177,7 @@ export function dealSource(saved: SavedDeal): DealSource {
   };
   if (saved.picture) source.picture = saved.picture;
   if (saved.ready) source.ready = saved.ready;
+  if (saved.exportText) source.exportText = saved.exportText;
   return source;
 }
 
@@ -187,12 +195,14 @@ export function decodeMarket(raw: string | null): SavedMarket | null {
       parsed.scenarioId && forecast.scenarios.some((item) => item.id === parsed.scenarioId) ? parsed.scenarioId : null;
     const picture = marketPictureOf(parsed.picture);
     const ready = marketReadyOf(parsed.ready);
+    const exportText = typeof parsed.exportText === "string" ? parsed.exportText.trim() : "";
     return {
       brief: parsed.brief,
       scenarioId,
       origin: parsed.origin === "sample" ? "sample" : "brief",
       ...(picture ? { picture } : {}),
       ...(ready ? { ready } : {}),
+      ...(exportText ? { exportText } : {}),
     };
   } catch {
     return null;
@@ -213,12 +223,14 @@ export function decodeDeal(raw: string | null): SavedDeal | null {
       parsed.scenarioId && forecast.scenarios.some((item) => item.id === parsed.scenarioId) ? parsed.scenarioId : null;
     const picture = dealPictureOf(parsed.picture);
     const ready = dealReadyOf(parsed.ready);
+    const exportText = typeof parsed.exportText === "string" ? parsed.exportText.trim() : "";
     return {
       brief: parsed.brief,
       scenarioId,
       origin: parsed.origin === "sample" ? "sample" : "brief",
       ...(picture ? { picture } : {}),
       ...(ready ? { ready } : {}),
+      ...(exportText ? { exportText } : {}),
     };
   } catch {
     return null;

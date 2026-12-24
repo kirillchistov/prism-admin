@@ -998,6 +998,13 @@ function planScreen(source: ScreenSource): string {
     <section class="block"><div class="block-head"><div><h2>Сами</h2></div></div>${plainList(ownerSelfSteps(scenarioId))}</section>
     <section id="plan" class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div>${ownerContractorPlan(view)}</section>
     <section class="block"><div class="block-head"><div><h2>Записать</h2></div></div>${plainList(ownerRecordSteps(source, scenarioId))}</section>
+    <section id="draft" class="block"><div class="block-head"><div><h2>Текст для площадки</h2><p class="subhead">Черновик из задачи выбранного сценария. Диапазон звонков он не заменяет.</p></div></div>
+      <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(draftCopy(view))}</p></section>
+    <section id="post" class="block"><div class="block-head"><div><h2>Пост для точки</h2><p class="subhead">Одно сообщение на неделю плана. Календаря на все площадки нет.</p></div></div>
+      <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(view.source.brief.category === "clinic" ? MEDICAL_AD_WARNING : `На эту неделю. ${planTask(view)}`)}</p></section>
+    <section id="place" class="block"><div class="block-head"><div><h2>Описание точки</h2><p class="subhead">Только то, что уже есть в брифе. Адрес, часы и услуги описание не дописывает.</p></div></div>
+      <p class="week-beside">${tag("Черновик", "draft")} ${escapeHtml(CATEGORY_LABELS[view.source.brief.category])}. Сценарий «${escapeHtml(view.scenario.title)}».</p></section>
+    ${usefulnessForm(view)}
     <p><a class="btn" href="${appHref("/week")}">К неделе</a></p>
   </div>`;
 }
@@ -1009,7 +1016,7 @@ function corridorWeekReading(view: ScreenView): string {
       return [];
     }
     return [
-      `<p class="week-beside">${FACT} ${escapeHtml(fact.text)}</p><p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>`,
+      `<p class="week-beside">${FACT} ${escapeHtml(fact.text)} <button type="button" class="btn btn-ghost" data-drop-week="${fact.recordIndex}">Убрать эту запись</button></p><p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>`,
     ];
   });
   if (rows.length === 0) {

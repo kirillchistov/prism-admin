@@ -5,6 +5,7 @@ import { DEMO_CLIENTS } from "./demos.ts";
 import { renderDocument } from "./pages.ts";
 import { APP_ROUTES } from "./routes.ts";
 import { briefSource, decodeSession, encodeSession } from "./session.ts";
+import { decodeMarket } from "./segment-session.ts";
 
 const paths = ["/", ...APP_ROUTES.map((route) => route.path)];
 
@@ -707,6 +708,8 @@ describe("landing and demo shell", () => {
     assert.equal(plan.includes("Записать"), true);
     assert.equal(plan.includes("заполните чеклист"), false);
     assert.equal(plan.includes("CPL"), false);
+    assert.equal(plan.includes("Черновик"), true);
+    assert.equal(plan.includes("Насколько этот план полезен?"), true);
     const week = renderDocument("/week");
     assert.equal(week.includes("Карточка на картах заполнена"), true);
     assert.equal(week.includes('name="weekCalls"'), true);
@@ -729,6 +732,7 @@ describe("landing and demo shell", () => {
     assert.equal(recordedWeek.includes("в пределах потолка"), true);
     assert.equal(recordedWeek.includes("звонков"), true);
     assert.equal(recordedWeek.includes("ROMI"), false);
+    assert.equal(recordedWeek.includes("data-drop-week"), true);
     const moscowStart = renderDocument(
       "/start",
       briefSource({
@@ -814,9 +818,69 @@ describe("landing and demo shell", () => {
     assert.equal(shop.includes("Пустая комиссия остаётся пустой"), true);
     assert.equal(shop.includes("170 ₽"), true);
     assert.equal(shop.includes("ROMI"), false);
+    assert.equal(shop.includes('id="shop-export-paste"'), true);
+    assert.equal(shop.includes("Остаток из файла не считается"), true);
     const shopMoves = renderDocument("/shop/moves");
     assert.equal(shopMoves.includes("Оставляем названную ставку"), true);
     assert.equal(shopMoves.includes("Чужих ставок и новой выручки здесь нет"), true);
+    assert.equal(shopMoves.includes("Факт"), true);
+    assert.equal(shopMoves.includes("Правило"), true);
+    assert.equal(shopMoves.includes("ROMI"), false);
+    const shopNowMore = renderDocument("/shop/now", undefined, {
+      brief: {
+        marketplace: "wildberries",
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+        moreSkus: [{ name: "Тарелка", priceRub: 800, commissionRub: 200, logisticsRub: 70, costRub: 250, promoRub: 100 }],
+        ownSite: { name: "Свой сайт", priceRub: 1_000, commissionRub: 30, logisticsRub: 90, costRub: 300, promoRub: 50 },
+      },
+      scenarioId: "keep_promo",
+      origin: "brief",
+    });
+    assert.equal(shopNowMore.includes("Тарелка"), true);
+    assert.equal(shopNowMore.includes("180 ₽"), true);
+    assert.equal(shopNowMore.includes("530 ₽"), true);
+    const shopPlan = renderDocument("/shop/plan");
+    assert.equal(shopPlan.includes("Кружка"), true);
+    assert.equal(shopPlan.includes("Комиссия 250 ₽"), true);
+    assert.equal(shopPlan.includes("Черновик"), true);
+    assert.equal(shopPlan.includes("Описание, фото и чужие цены черновик не дописывает"), true);
+    const shopWeek = renderDocument("/shop/week");
+    assert.equal(shopWeek.includes("Заказы, комиссия и продвижение за неделю пока не записаны"), true);
+    const recordedShopWeek = renderDocument("/shop/week", undefined, {
+      brief: {
+        marketplace: "wildberries",
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+        weekCounts: [{ orders: 12, commissionRub: 3_000, promoRub: 2_400 }],
+      },
+      scenarioId: "keep_promo",
+      origin: "brief",
+      ready: { skuCard: true, cabinet: true, orderLog: true },
+    });
+    assert.equal(recordedShopWeek.includes("Названное продвижение с продажи 200 ₽"), true);
+    assert.equal(recordedShopWeek.includes("Остаток с продажи остаётся 170 ₽"), true);
+    assert.equal(recordedShopWeek.includes("Названную ставку оставляем"), true);
+    assert.equal(recordedShopWeek.includes("ROMI"), false);
+    assert.equal(recordedShopWeek.includes("data-drop-week"), true);
+    const pastedShop = renderDocument("/shop/now", undefined, {
+      brief: {
+        marketplace: "ozon",
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+      },
+      scenarioId: "keep_promo",
+      origin: "brief",
+      exportText: "заказы,12",
+    });
+    assert.equal(pastedShop.includes("заказы,12"), true);
+    assert.equal(pastedShop.includes("Источник · Ozon"), true);
+    assert.equal(pastedShop.includes("170 ₽"), true);
+    assert.equal(decodeMarket(JSON.stringify({ brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6 }, scenarioId: "do_not_promote", exportText: "  заказы,4  " }))?.exportText, "заказы,4");
+    assert.equal(decodeMarket(JSON.stringify({ brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6 }, scenarioId: "do_not_promote", exportText: "   " }))?.exportText, undefined);
     const blankMarket = renderDocument("/shop/moves", undefined, {
       brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6, sku: { name: "Набор", priceRub: 900 } },
       scenarioId: "do_not_promote",
@@ -828,8 +892,37 @@ describe("landing and demo shell", () => {
     assert.equal(deal.includes("циклом не считается"), true);
     assert.equal(deal.includes("20 000 ₽"), true);
     assert.equal(deal.includes("сделки не названы"), true);
+    assert.equal(deal.includes("Факт") || deal.includes("Правило"), true);
     const dealNow = renderDocument("/deal/now");
     assert.equal(dealNow.includes("не названо"), true);
+    assert.equal(dealNow.includes('id="deal-export-paste"'), true);
+    assert.equal(dealNow.includes("Стоимость до сделки не считаем"), true);
+    const dealPlan = renderDocument("/deal/plan");
+    assert.equal(dealPlan.includes("Черновик"), true);
+    assert.equal(dealPlan.includes("Текст объявления и обещание сделки черновик не дописывает"), true);
+    const dealWeek = renderDocument("/deal/week");
+    assert.equal(dealWeek.includes("Расход, заявки и разговоры за неделю пока не записаны"), true);
+    const recordedDealWeek = renderDocument("/deal/week", undefined, undefined, {
+      brief: {
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        dealCycleWeeks: 12,
+        testSpendRub: 20_000,
+        weekCounts: [{ spendRub: 5_000, inquiries: 3, talks: 2 }],
+      },
+      scenarioId: "test_one_channel",
+      origin: "brief",
+      ready: { form: true, manager: true, inquiryLog: true },
+    });
+    assert.equal(recordedDealWeek.includes("Одна неделя циклом сделки не считается"), true);
+    assert.equal(recordedDealWeek.includes("Проверку продолжаем"), true);
+    assert.equal(recordedDealWeek.includes("data-drop-week"), true);
+    const namedDealCost = renderDocument("/deal/now", undefined, undefined, {
+      brief: { monthlyBudgetRub: 80_000, horizonWeeks: 8, currentSpendRub: 15_000, currentInquiries: 5, currentDeals: 1 },
+      scenarioId: "hold",
+      origin: "brief",
+    });
+    assert.equal(namedDealCost.includes("15 000 ₽"), true);
     const home = renderDocument("/");
     assert.equal(home.includes('href="/shop/start"'), true);
     assert.equal(home.includes('href="/deal/start"'), true);

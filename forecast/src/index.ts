@@ -7,8 +7,20 @@ export {
   MIN_READABLE_WEEKS,
 } from "./channels.ts";
 export { BRIEF_QUESTIONS, CATEGORY_LABELS, runBrief } from "./brief.ts";
-export { runDealBrief } from "./deal.ts";
-export { MARKETPLACE_LABELS, MARKETPLACES, runMarketBrief, skuMissing, skuRemainder } from "./market.ts";
+export { dealCostToDeal, dealWeekDecision, dealWeekFacts, dealWeekReadings, runDealBrief, withoutDealWeek } from "./deal.ts";
+export {
+  MARKETPLACE_LABELS,
+  MARKETPLACES,
+  marketProducts,
+  marketSiteCompare,
+  marketWeekDecision,
+  marketWeekFacts,
+  marketWeekReadings,
+  runMarketBrief,
+  skuMissing,
+  skuRemainder,
+  withoutMarketWeek,
+} from "./market.ts";
 export { CALL_SOURCES } from "./types.ts";
 export { explainForecast } from "./explain.ts";
 export { measureFor } from "./measure.ts";
@@ -31,8 +43,28 @@ export type { MeasureLine, MeasureSheet } from "./measure.ts";
 export type { ActionPlan, WeekAction } from "./plan.ts";
 export type { ExplanationItem, ExplanationTag } from "./explain.ts";
 export type { BriefQuestion } from "./brief.ts";
-export type { DealBrief, DealForecast, DealScenario, DealScenarioId, DealWeek } from "./deal.ts";
-export type { MarketBrief, MarketForecast, MarketScenario, MarketScenarioId, Marketplace, MarketSku, MarketWeek } from "./market.ts";
+export type {
+  DealBrief,
+  DealForecast,
+  DealScenario,
+  DealScenarioId,
+  DealWeek,
+  DealWeekDecision,
+  DealWeekFact,
+  DealWeekReading,
+} from "./deal.ts";
+export type {
+  MarketBrief,
+  MarketForecast,
+  MarketScenario,
+  MarketScenarioId,
+  Marketplace,
+  MarketSku,
+  MarketWeek,
+  MarketWeekDecision,
+  MarketWeekFact,
+  MarketWeekReading,
+} from "./market.ts";
 export type { CitedSource, SourceId } from "./sources.ts";
 export type {
   CallRange,

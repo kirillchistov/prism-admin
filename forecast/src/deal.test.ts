@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { runDealBrief } from "./deal.ts";
+import { dealCostToDeal, dealWeekDecision, dealWeekFacts, dealWeekReadings, runDealBrief, withoutDealWeek } from "./deal.ts";
 
 describe("deal brief", () => {
   it("does not invent a test spend or a deal count", () => {
@@ -39,5 +39,29 @@ describe("deal brief", () => {
     assert.equal(hold?.spendRub, 15_000);
     assert.equal(hold?.resultLabel.includes("сделки: 1"), true);
     assert.equal(hold?.resultLabel.includes("Сделку из расхода не считаем"), true);
+  });
+
+  it("reads a recorded week without treating it as a closed deal cycle", () => {
+    const brief = {
+      monthlyBudgetRub: 80_000,
+      horizonWeeks: 8,
+      dealCycleWeeks: 12,
+      testSpendRub: 20_000,
+      weekCounts: [{ spendRub: 5_000, inquiries: 3, talks: 2 }],
+    };
+    assert.equal(dealWeekFacts(brief)[0]?.text, "За неделю: расход 5 000 ₽, заявки: 3, разговоры: 2, сделки не названы.");
+    assert.equal(dealWeekReadings(brief)[0]?.text.includes("Одна неделя циклом сделки не считается"), true);
+    assert.equal(dealWeekDecision(brief, "test_one_channel")?.text.includes("Проверку продолжаем"), true);
+    assert.equal(withoutDealWeek(brief, 0).weekCounts, undefined);
+  });
+
+  it("divides named spend by named deals and leaves the cost empty when a fact is missing", () => {
+    assert.equal(
+      dealCostToDeal({ monthlyBudgetRub: 80_000, horizonWeeks: 8, currentSpendRub: 15_000, currentInquiries: 5, currentDeals: 1 }).includes(
+        "15 000 ₽",
+      ),
+      true,
+    );
+    assert.equal(dealCostToDeal({ monthlyBudgetRub: 80_000, horizonWeeks: 8, currentSpendRub: 15_000 }).includes("должны быть названы все три"), true);
   });
 });

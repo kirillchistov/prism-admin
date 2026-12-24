@@ -1,4 +1,5 @@
 import { MAX_HORIZON_WEEKS, MIN_READABLE_WEEKS } from "./channels.ts";
+import { formatRub } from "./twogis.ts";
 
 export interface DealWeek {
   spendRub?: number;
@@ -129,4 +130,93 @@ export function runDealBrief(brief: DealBrief): DealForecast {
     scenarios,
     warnings,
   };
+}
+
+export interface DealWeekFact {
+  text: string;
+}
+
+export interface DealWeekReading {
+  text: string;
+}
+
+export interface DealWeekDecision {
+  text: string;
+}
+
+function weekHasFact(week: DealWeek): boolean {
+  return week.spendRub !== undefined || week.inquiries !== undefined || week.talks !== undefined || week.deals !== undefined;
+}
+
+function weekFactText(week: DealWeek): string {
+  const spend = week.spendRub === undefined ? "расход не назван" : `расход ${formatRub(week.spendRub)}`;
+  const inquiries = week.inquiries === undefined ? "заявки не названы" : `заявки: ${week.inquiries}`;
+  const talks = week.talks === undefined ? "разговоры не названы" : `разговоры: ${week.talks}`;
+  const deals = week.deals === undefined ? "сделки не названы" : `сделки: ${week.deals}`;
+  return `За неделю: ${spend}, ${inquiries}, ${talks}, ${deals}.`;
+}
+
+export function dealWeekFacts(brief: DealBrief): DealWeekFact[] {
+  return (brief.weekCounts ?? []).flatMap((week) => (weekHasFact(week) ? [{ text: weekFactText(week) }] : []));
+}
+
+export function dealWeekReadings(brief: DealBrief): DealWeekReading[] {
+  return (brief.weekCounts ?? []).flatMap((week) => {
+    if (!weekHasFact(week)) {
+      return [];
+    }
+    const talks =
+      week.talks === undefined
+        ? "Разговоры менеджера не названы."
+        : `Разговоры менеджера: ${week.talks}. Это факт записи.`;
+    const deals = week.deals === undefined ? "Сделки не названы." : `Названные сделки: ${week.deals}.`;
+    return [{ text: `${talks} ${deals} Одна неделя циклом сделки не считается. Сделку из расхода не считаем.` }];
+  });
+}
+
+export function dealWeekDecision(brief: DealBrief, scenarioId: DealScenarioId): DealWeekDecision | null {
+  const latest = [...(brief.weekCounts ?? [])].reverse().find(weekHasFact);
+  if (!latest) {
+    return null;
+  }
+  const cycle = "Одна неделя циклом сделки не считается.";
+  if (scenarioId === "do_not_spend") {
+    return { text: `Рекламу не запускаем. ${cycle}` };
+  }
+  if (scenarioId === "hold") {
+    return { text: `Названный расход оставляем. Сделку из расхода не считаем. ${cycle}` };
+  }
+  return { text: `Проверку продолжаем. Сделку из расхода не считаем. ${cycle}` };
+}
+
+export function dealCostToDeal(brief: DealBrief): string {
+  const spend = brief.currentSpendRub;
+  const inquiries = brief.currentInquiries;
+  const deals = brief.currentDeals;
+  if (spend === undefined || inquiries === undefined || deals === undefined) {
+    return "Стоимость до сделки не считаем: расход, заявки и сделки должны быть названы все три.";
+  }
+  if (deals === 0) {
+    return "Сделки названы нулём. Стоимость до сделки не считаем.";
+  }
+  const inquiry =
+    inquiries === 0
+      ? "Заявки названы нулём. Стоимость заявки не считаем."
+      : `На одну заявку приходится ${formatRub(spend / inquiries)}.`;
+  return `На одну названную сделку приходится ${formatRub(spend / deals)}. ${inquiry} Это деление названных сумм, не средняя по отрасли.`;
+}
+
+export function withoutDealWeek(brief: DealBrief, recordIndex: number): DealBrief {
+  const records = brief.weekCounts ?? [];
+  if (!Number.isInteger(recordIndex) || recordIndex < 0 || recordIndex >= records.length) {
+    return brief;
+  }
+  const next: DealBrief = { ...brief };
+  const rest = records.filter((_, index) => index !== recordIndex);
+  if (rest.length > 0) {
+    next.weekCounts = rest;
+  } else {
+    delete next.weekCounts;
+  }
+  return next;
 }

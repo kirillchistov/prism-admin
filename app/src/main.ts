@@ -1,4 +1,4 @@
-import { runBrief, runDealBrief, runMarketBrief, weekRecords, withoutWeek } from "../../forecast/src/index.ts";
+import { runBrief, runDealBrief, runMarketBrief, weekRecords, withoutDealWeek, withoutMarketWeek, withoutWeek } from "../../forecast/src/index.ts";
 import type { DealBrief, DealScenarioId, DealWeek, LocalCategory, LocalForecast, MarketBrief, MarketScenarioId, Marketplace, MarketSku, MarketWeek, ScenarioId } from "../../forecast/src/index.ts";
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
@@ -304,18 +304,22 @@ function bindCorridor(): void {
   });
 }
 
-function marketSkuFromForm(form: HTMLFormElement, previous?: MarketSku): MarketSku | undefined {
+function marketSkuFromForm(form: HTMLFormElement, previous?: MarketSku, prefix = ""): MarketSku | undefined {
   const data = new FormData(form);
-  const name = String(data.get("skuName") ?? "").trim();
+  const nameField = prefix ? `${prefix}Name` : "skuName";
+  let name = String(data.get(nameField) ?? "").trim();
+  const priceRub = optionalInt(String(data.get(prefix ? `${prefix}PriceRub` : "priceRub") ?? ""));
+  const commissionRub = optionalInt(String(data.get(prefix ? `${prefix}CommissionRub` : "commissionRub") ?? ""));
+  const logisticsRub = optionalInt(String(data.get(prefix ? `${prefix}LogisticsRub` : "logisticsRub") ?? ""));
+  const costRub = optionalInt(String(data.get(prefix ? `${prefix}CostRub` : "costRub") ?? ""));
+  const promoRub = optionalInt(String(data.get(prefix ? `${prefix}PromoRub` : "promoRub") ?? ""));
+  if (!name && prefix === "site" && [priceRub, commissionRub, logisticsRub, costRub, promoRub].some((value) => value !== undefined)) {
+    name = "Свой сайт";
+  }
   if (!name) {
     return undefined;
   }
   const sku: MarketSku = { name };
-  const priceRub = optionalInt(String(data.get("priceRub") ?? ""));
-  const commissionRub = optionalInt(String(data.get("commissionRub") ?? ""));
-  const logisticsRub = optionalInt(String(data.get("logisticsRub") ?? ""));
-  const costRub = optionalInt(String(data.get("costRub") ?? ""));
-  const promoRub = optionalInt(String(data.get("promoRub") ?? ""));
   if (priceRub !== undefined) sku.priceRub = priceRub;
   else if (previous?.name === name && previous.priceRub !== undefined) sku.priceRub = previous.priceRub;
   if (commissionRub !== undefined) sku.commissionRub = commissionRub;
@@ -392,6 +396,12 @@ function bindSegments(): void {
       if (previous.origin === "brief" && previous.brief.weekCounts) {
         brief.weekCounts = previous.brief.weekCounts;
       }
+      if (previous.origin === "brief" && previous.brief.moreSkus) {
+        brief.moreSkus = previous.brief.moreSkus;
+      }
+      if (previous.origin === "brief" && previous.brief.ownSite) {
+        brief.ownSite = previous.brief.ownSite;
+      }
       const forecast = runMarketBrief(brief);
       writeMarket({
         brief,
@@ -399,6 +409,7 @@ function bindSegments(): void {
         origin: "brief",
         ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
         ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
+        ...(previous.origin === "brief" && previous.exportText ? { exportText: previous.exportText } : {}),
       });
       location.assign(appHref("/shop/now"));
     } catch (caught) {
@@ -420,6 +431,14 @@ function bindSegments(): void {
     const brief: MarketBrief = { ...source.brief };
     if (sku) brief.sku = sku;
     else delete brief.sku;
+    const moreSkus = [marketSkuFromForm(shopNow, source.brief.moreSkus?.[0], "sku2"), marketSkuFromForm(shopNow, source.brief.moreSkus?.[1], "sku3")].filter(
+      (item): item is MarketSku => Boolean(item),
+    );
+    if (moreSkus.length > 0) brief.moreSkus = moreSkus;
+    else delete brief.moreSkus;
+    const ownSite = marketSkuFromForm(shopNow, source.brief.ownSite, "site");
+    if (ownSite) brief.ownSite = ownSite;
+    else delete brief.ownSite;
     const forecast = runMarketBrief(brief);
     const picture = marketPictureFromForm(shopNow);
     writeMarket({
@@ -428,6 +447,7 @@ function bindSegments(): void {
       origin: "brief",
       ...(picture ? { picture } : {}),
       ...(source.ready ? { ready: source.ready } : {}),
+      ...(source.exportText ? { exportText: source.exportText } : {}),
     });
     location.assign(appHref("/shop/moves"));
   });
@@ -461,6 +481,7 @@ function bindSegments(): void {
         origin: "brief",
         ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
         ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
+        ...(previous.origin === "brief" && previous.exportText ? { exportText: previous.exportText } : {}),
       });
       location.assign(appHref("/deal/now"));
     } catch (caught) {
@@ -497,6 +518,7 @@ function bindSegments(): void {
       origin: "brief",
       ...(picture ? { picture } : {}),
       ...(source.ready ? { ready: source.ready } : {}),
+      ...(source.exportText ? { exportText: source.exportText } : {}),
     });
     location.assign(appHref("/deal/moves"));
   });
@@ -722,11 +744,28 @@ function bindDrop(root: ParentNode): void {
   root.querySelectorAll<HTMLButtonElement>("[data-drop-week]").forEach((button) => {
     button.addEventListener("click", () => {
       const recordIndex = Number(button.dataset.dropWeek);
+      const page = pageFromPath(location.pathname);
+      if (page === "shop-week") {
+        const source = readMarket();
+        const brief = withoutMarketWeek(source.brief, recordIndex);
+        runMarketBrief(brief);
+        writeMarket({ ...source, brief, origin: "brief" });
+        paint();
+        return;
+      }
+      if (page === "deal-week") {
+        const source = readDeal();
+        const brief = withoutDealWeek(source.brief, recordIndex);
+        runDealBrief(brief);
+        writeDeal({ ...source, brief, origin: "brief" });
+        paint();
+        return;
+      }
       const source = readSource();
       const brief = withoutWeek(source.brief, recordIndex);
       runBrief(brief);
       writeSource(kept(source, { brief }));
-      history.replaceState(null, "", pageFromPath(location.pathname) === "week" ? appHref("/week") : `${location.pathname}${location.search}#plan`);
+      history.replaceState(null, "", page === "week" ? appHref("/week") : `${location.pathname}${location.search}#plan`);
       paint();
     });
   });
@@ -762,6 +801,62 @@ function bindWeek(): void {
       runBrief(brief);
       writeSource(kept(source, { brief }));
       history.replaceState(null, "", pageFromPath(location.pathname) === "week" ? appHref("/week") : `${location.pathname}${location.search}#plan`);
+      paint();
+    } catch (caught) {
+      if (error) {
+        error.textContent = caught instanceof Error ? caught.message : "Не получилось записать";
+      }
+    }
+  });
+}
+
+function bindDealExport(): void {
+  const form = document.querySelector<HTMLFormElement>("#deal-export-paste");
+  if (!form) {
+    return;
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#deal-export-error");
+    if (error) {
+      error.textContent = "";
+    }
+    try {
+      const text = String(new FormData(form).get("exportText") ?? "").trim();
+      if (!text) {
+        throw new Error("Пустая вставка фактом не становится.");
+      }
+      const source = readDeal();
+      writeDeal({ ...source, exportText: text });
+      history.replaceState(null, "", `${location.pathname}${location.search}#deal-export`);
+      paint();
+    } catch (caught) {
+      if (error) {
+        error.textContent = caught instanceof Error ? caught.message : "Не получилось записать";
+      }
+    }
+  });
+}
+
+function bindShopExport(): void {
+  const form = document.querySelector<HTMLFormElement>("#shop-export-paste");
+  if (!form) {
+    return;
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#shop-export-error");
+    if (error) {
+      error.textContent = "";
+    }
+    try {
+      const text = String(new FormData(form).get("exportText") ?? "").trim();
+      if (!text) {
+        throw new Error("Пустая вставка фактом не становится.");
+      }
+      const source = readMarket();
+      writeMarket({ ...source, exportText: text });
+      history.replaceState(null, "", `${location.pathname}${location.search}#shop-export`);
       paint();
     } catch (caught) {
       if (error) {
@@ -1061,6 +1156,8 @@ function paint(): void {
   bindDrop(document);
   bindWeek();
   bindExport();
+  bindShopExport();
+  bindDealExport();
   bindUsefulness();
   bindHints(document);
   bindAccount();

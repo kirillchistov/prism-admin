@@ -15,6 +15,7 @@ export interface BriefFormValues {
   category: string;
   monthlyBudgetRub: string;
   horizonWeeks: string;
+  city?: string;
   priceGroup: string;
   currentChannel: string;
   currentSpendRub: string;
@@ -38,6 +39,10 @@ export function briefFromForm(values: BriefFormValues): LocalBrief {
     horizonWeeks: Number(values.horizonWeeks),
   };
 
+  const city = (values.city ?? "").trim();
+  if (city !== "" && city !== "moscow") {
+    throw new Error("Прайс 2ГИС в ядре есть только для Москвы. Другой город числом не заполняется.");
+  }
   if (!blank(values.priceGroup)) {
     brief.twogis = { city: "moscow", priceGroup: Number(values.priceGroup) as TwogisPriceGroup };
   }

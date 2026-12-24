@@ -843,14 +843,35 @@ function startScreen(source: ScreenSource): string {
   const category = own ? source.brief.category : "";
   const budget = own ? String(source.brief.monthlyBudgetRub) : "";
   const weeks = own ? String(source.brief.horizonWeeks) : "";
+  const fact = own ? source.brief.currentChannels?.[0] : undefined;
+  const channelOptions = category
+    ? channelsFor(category)
+        .map((channel) => `<option value="${escapeHtml(channel.key)}"${selected(fact?.channel ?? "", channel.key)}>${escapeHtml(channel.name)}</option>`)
+        .join("")
+    : "";
+  const priceGroup = own ? String(source.brief.twogis?.priceGroup ?? "") : "";
+  const city = own && source.brief.twogis ? "moscow" : "";
+  const cabinetPrice = own ? String(source.brief.mapsCabinet?.priceRub ?? "") : "";
+  const cabinetTerm = own ? String(source.brief.mapsCabinet?.termDays ?? "") : "";
   return `<div class="screen corridor">
     ${corridorNav("start")}
-    ${corridorHead("Кто вы", "Три ответа. Адрес можно вставить, сайт мы не обходим. Остальное можно не знать.")}
+    ${corridorHead("Кто вы", "Категория, бюджет и срок. Адрес, текущий расход, кабинет и город можно не знать. Сайт мы не обходим.")}
     <form id="corridor-start" class="panel">
       <label>Адрес сайта или страницы точки<input name="siteUrl" type="text" value="${escapeHtml(source.siteUrl ?? "")}" placeholder="если есть" /></label>
       <label>Точки<select name="category" required><option value="">Выберите</option><option value="optics"${selected(category, "optics")}>Оптика</option><option value="clinic"${selected(category, "clinic")}>Клиника</option><option value="autoservice"${selected(category, "autoservice")}>Автосервис</option><option value="fitness"${selected(category, "fitness")}>Фитнес</option></select></label>
       <label>Бюджет в месяц, ₽<input name="monthlyBudgetRub" type="number" min="0" step="1" value="${escapeHtml(budget)}" required /></label>
       <label>Срок, недели<input name="horizonWeeks" type="number" min="1" step="1" value="${escapeHtml(weeks)}" required /></label>
+      <label>Город<select name="city"><option value=""${selected(city, "")}>Не знаю</option><option value="moscow"${selected(city, "moscow")}>Москва</option></select></label>
+      <label>2ГИС, группа<select name="priceGroup"><option value=""${selected(priceGroup, "")}>Не знаю</option><option value="1"${selected(priceGroup, "1")}>1</option><option value="2"${selected(priceGroup, "2")}>2</option><option value="3"${selected(priceGroup, "3")}>3</option><option value="4"${selected(priceGroup, "4")}>4</option><option value="5"${selected(priceGroup, "5")}>5</option></select></label>
+      <fieldset><legend>Уже тратите</legend>
+        <label>Канал<select name="currentChannel"><option value="">Нет</option>${channelOptions}</select></label>
+        <label>Расход в месяц, ₽<input name="currentSpendRub" type="number" min="0" step="1" value="${fact?.monthlySpendRub ?? ""}" /></label>
+        <label>Звонки в месяц, если считали<input name="currentCalls" type="number" min="0" step="1" value="${fact?.callsPerMonth ?? ""}" /></label>
+      </fieldset>
+      <fieldset><legend>Кабинет Яндекс Бизнеса</legend>
+        <label>Сумма за весь срок, ₽<input name="cabinetPriceRub" type="number" min="1" step="1" value="${escapeHtml(cabinetPrice)}" /></label>
+        <label>Срок, дни<select name="cabinetTermDays"><option value=""${selected(cabinetTerm, "")}>Не показывал</option><option value="90"${selected(cabinetTerm, "90")}>90</option><option value="180"${selected(cabinetTerm, "180")}>180</option><option value="360"${selected(cabinetTerm, "360")}>360</option></select></label>
+      </fieldset>
       <button class="btn" type="submit">Дальше</button>
       <p id="error" role="alert"></p>
     </form>
@@ -932,8 +953,15 @@ function movesScreen(source: ScreenSource): string {
   const cards = ownerMoves(source)
     .map((move) => {
       const chosen = move.available && move.scenarioId === view.scenario.id;
+      const marks =
+        move.available && move.scenarioId
+          ? view.explained
+              .filter((item) => item.scenarioId === move.scenarioId)
+              .map((item) => `<p>${escapeHtml(item.subject)}. ${escapeHtml(item.text)} ${tag(item.label, item.tag.kind)}</p>`)
+              .join("")
+          : "";
       const figures = move.available
-        ? `<p>Уходит ${escapeHtml(formatRub(move.spendRub ?? 0))}. Остаётся ${escapeHtml(formatRub(move.unspentRub ?? 0))}. Потолок потерь ${escapeHtml(formatRub(move.ceilingRub ?? 0))}.</p><p>${escapeHtml(move.callsLabel)}.</p>`
+        ? `<p>Уходит ${escapeHtml(formatRub(move.spendRub ?? 0))}. Остаётся ${escapeHtml(formatRub(move.unspentRub ?? 0))}. Потолок потерь ${escapeHtml(formatRub(move.ceilingRub ?? 0))}.</p><p>${escapeHtml(move.callsLabel)}.</p>${marks}`
         : `<p>Этот ход сейчас недоступен.</p>`;
       const action = move.available && move.scenarioId
         ? `<button class="btn${chosen ? "" : " btn-ghost"}" type="button" data-move="${escapeHtml(move.scenarioId)}">${chosen ? "Этот ход выбран" : "Выбрать ход"}</button>`
@@ -974,6 +1002,22 @@ function planScreen(source: ScreenSource): string {
   </div>`;
 }
 
+function corridorWeekReading(view: ScreenView): string {
+  const rows = view.forecast.weekFacts.flatMap((fact, index) => {
+    const reading = view.scenario.weekReadings[index];
+    if (!reading) {
+      return [];
+    }
+    return [
+      `<p class="week-beside">${FACT} ${escapeHtml(fact.text)}</p><p class="week-beside">${RULE} ${escapeHtml(reading.text)}</p>`,
+    ];
+  });
+  if (rows.length === 0) {
+    return `<p class="subhead">Расход и звонки за неделю пока не записаны.</p>`;
+  }
+  return rows.join("");
+}
+
 function weekScreen(source: ScreenSource): string {
   const view = viewOf(source);
   const ready = source.ready;
@@ -993,6 +1037,7 @@ function weekScreen(source: ScreenSource): string {
     <p class="week-beside">${escapeHtml(phrase)}</p>
     <section id="sheet" class="block">${weekForm(view)}</section>
     ${weekFactNote(view.forecast)}
+    <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с потолком и диапазоном этого хода. Потолок и диапазон она не двигает.</p></div></div>${corridorWeekReading(view)}</section>
   </div>`;
 }
 

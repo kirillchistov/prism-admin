@@ -674,7 +674,11 @@ describe("landing and demo shell", () => {
     assert.equal(start.includes('aria-label="Путь собственника"'), true);
     assert.equal(start.includes("Кто вы"), true);
     assert.equal(start.includes('name="siteUrl"'), true);
-    assert.equal(start.includes('name="priceGroup"'), false);
+    assert.equal(start.includes('name="priceGroup"'), true);
+    assert.equal(start.includes('name="city"'), true);
+    assert.equal(start.includes('name="currentSpendRub"'), true);
+    assert.equal(start.includes('name="cabinetPriceRub"'), true);
+    assert.equal(start.includes("Москва"), true);
     const now = renderDocument("/now");
     assert.equal(now.includes("Что сейчас"), true);
     assert.equal(now.includes("не названо"), true);
@@ -693,6 +697,9 @@ describe("landing and demo shell", () => {
     assert.match(moves, /6–34/);
     assert.equal(moves.includes("Больший расход ядро не считает"), true);
     assert.equal(moves.includes("Заработано"), false);
+    assert.equal(moves.includes('data-kind="assumption"') || moves.includes('data-kind="benchmark"') || moves.includes('data-kind="rule"'), true);
+    assert.equal(moves.includes("Допущение") || moves.includes("Бенчмарк") || moves.includes("Правило"), true);
+    assert.equal(moves.includes("ROMI"), false);
     const plan = renderDocument("/plan");
     assert.equal(plan.includes("Запустить только «2ГИС»"), true);
     assert.equal(plan.includes("Сами"), true);
@@ -705,6 +712,42 @@ describe("landing and demo shell", () => {
     assert.equal(week.includes('name="weekCalls"'), true);
     assert.equal(week.includes("Запуск после трёх галочек"), true);
     assert.equal(week.includes("Что внести, чтобы в следующий раз"), false);
+    assert.equal(week.includes("Расход и звонки за неделю пока не записаны"), true);
+    const recordedWeek = renderDocument(
+      "/week",
+      briefSource({
+        brief: {
+          category: "optics",
+          monthlyBudgetRub: 100_000,
+          horizonWeeks: 8,
+          weekCounts: [{ channel: "twogis", spendRub: 2_000, calls: 8 }],
+        },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+      }),
+    );
+    assert.equal(recordedWeek.includes("в пределах потолка"), true);
+    assert.equal(recordedWeek.includes("звонков"), true);
+    assert.equal(recordedWeek.includes("ROMI"), false);
+    const moscowStart = renderDocument(
+      "/start",
+      briefSource({
+        brief: {
+          category: "optics",
+          monthlyBudgetRub: 100_000,
+          horizonWeeks: 8,
+          twogis: { city: "moscow", priceGroup: 5 },
+          currentChannels: [{ channel: "twogis", monthlySpendRub: 12_000 }],
+          mapsCabinet: { priceRub: 11_400, termDays: 90 },
+        },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+      }),
+    );
+    assert.equal(moscowStart.includes('value="12000"'), true);
+    assert.equal(moscowStart.includes('value="11400"'), true);
+    assert.equal(moscowStart.includes('value="5" selected'), true);
+    assert.equal(moscowStart.includes('value="moscow" selected'), true);
     const card = renderDocument(
       "/now",
       briefSource({

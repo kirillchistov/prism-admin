@@ -226,6 +226,12 @@ function readyFromForm(form: HTMLFormElement): ReadyCheck | undefined {
 
 function bindCorridor(): void {
   const start = document.querySelector<HTMLFormElement>("#corridor-start");
+  if (start) {
+    fillChannels(start);
+    start.querySelector<HTMLSelectElement>("[name=category]")?.addEventListener("change", () => {
+      fillChannels(start);
+    });
+  }
   start?.addEventListener("submit", (event) => {
     event.preventDefault();
     const error = document.querySelector("#error");
@@ -234,17 +240,7 @@ function bindCorridor(): void {
     }
     try {
       const data = new FormData(start);
-      const brief = briefFromForm({
-        category: String(data.get("category") ?? ""),
-        monthlyBudgetRub: String(data.get("monthlyBudgetRub") ?? ""),
-        horizonWeeks: String(data.get("horizonWeeks") ?? ""),
-        priceGroup: "",
-        currentChannel: "",
-        currentSpendRub: "",
-        currentCalls: "",
-        cabinetPriceRub: "",
-        cabinetTermDays: "",
-      });
+      const brief = briefFromForm(readValues(start));
       const source = readSource();
       const recorded = weekRecords(source.brief);
       if (recorded.length > 0 && source.origin === "brief") {
@@ -590,6 +586,7 @@ function readValues(source: HTMLFormElement): BriefFormValues {
     category: read("category"),
     monthlyBudgetRub: read("monthlyBudgetRub"),
     horizonWeeks: read("horizonWeeks"),
+    city: read("city"),
     priceGroup: read("priceGroup"),
     currentChannel: read("currentChannel"),
     currentSpendRub: read("currentSpendRub"),

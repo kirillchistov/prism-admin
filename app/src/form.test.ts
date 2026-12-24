@@ -77,6 +77,7 @@ describe("brief form", () => {
     assert.throws(() => briefFromForm(values({ currentSpendRub: "25000" })), /канал и сумма/);
     assert.throws(() => briefFromForm(values({ cabinetPriceRub: "11400" })), /90, 180 или 360/);
     assert.throws(() => briefFromForm(values({ cabinetTermDays: "90" })), /90, 180 или 360/);
+    assert.throws(() => briefFromForm(values({ city: "kazan", priceGroup: "5" })), /только для Москвы/);
   });
 
   it("keeps an empty week blank and keeps a typed zero", () => {

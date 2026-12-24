@@ -11,6 +11,8 @@ describe("pages base", () => {
     assert.equal(pageFromPath("/dashboard", "/"), "dashboard");
     assert.equal(pageFromPath("/start", "/"), "start");
     assert.equal(pageFromPath("/week", "/"), "week");
+    assert.equal(pageFromPath("/shop/start", "/"), "shop-start");
+    assert.equal(pageFromPath("/deal/week", "/"), "deal-week");
     assert.equal(pageFromPath("/", "/"), "landing");
   });
 

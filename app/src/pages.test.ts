@@ -766,6 +766,30 @@ describe("landing and demo shell", () => {
       }),
     );
     assert.equal(blankPicture?.picture, undefined);
+    const shop = renderDocument("/shop/now");
+    assert.equal(shop.includes('class="sidebar"'), false);
+    assert.equal(shop.includes("Пустая комиссия остаётся пустой"), true);
+    assert.equal(shop.includes("170 ₽"), true);
+    assert.equal(shop.includes("ROMI"), false);
+    const shopMoves = renderDocument("/shop/moves");
+    assert.equal(shopMoves.includes("Оставляем названную ставку"), true);
+    assert.equal(shopMoves.includes("Чужих ставок и новой выручки здесь нет"), true);
+    const blankMarket = renderDocument("/shop/moves", undefined, {
+      brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6, sku: { name: "Набор", priceRub: 900 } },
+      scenarioId: "do_not_promote",
+      origin: "brief",
+    });
+    assert.equal(blankMarket.includes("Остаток не назван"), true);
+    assert.equal(blankMarket.includes("среднюю комиссию не подставляем"), true);
+    const deal = renderDocument("/deal/moves");
+    assert.equal(deal.includes("циклом не считается"), true);
+    assert.equal(deal.includes("20 000 ₽"), true);
+    assert.equal(deal.includes("сделки не названы"), true);
+    const dealNow = renderDocument("/deal/now");
+    assert.equal(dealNow.includes("не названо"), true);
+    const home = renderDocument("/");
+    assert.equal(home.includes('href="/shop/start"'), true);
+    assert.equal(home.includes('href="/deal/start"'), true);
     const named = renderDocument(
       "/now",
       briefSource({

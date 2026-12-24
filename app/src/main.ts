@@ -1,14 +1,25 @@
-import { runBrief, weekRecords, withoutWeek } from "../../forecast/src/index.ts";
-import type { LocalCategory, LocalForecast, ScenarioId } from "../../forecast/src/index.ts";
+import { runBrief, runDealBrief, runMarketBrief, weekRecords, withoutWeek } from "../../forecast/src/index.ts";
+import type { DealBrief, DealScenarioId, DealWeek, LocalCategory, LocalForecast, MarketBrief, MarketScenarioId, Marketplace, MarketSku, MarketWeek, ScenarioId } from "../../forecast/src/index.ts";
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
 import { renderDocument, renderPass } from "./pages.ts";
-import { appHref, pageFromPath } from "./routes.ts";
+import { appHref, isDealPage, isShopPage, pageFromPath } from "./routes.ts";
 import type { NeighborCard, PictureAnswer, ReadyCheck, SituationPicture } from "./session.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { demoClientById } from "./demos.ts";
 import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
+import {
+  DEAL_SESSION_KEY,
+  MARKET_SESSION_KEY,
+  dealSource,
+  decodeDeal,
+  decodeMarket,
+  marketSource,
+  sampleDealSource,
+  sampleMarketSource,
+} from "./segment-session.ts";
+import type { DealPicture, DealReady, DealSource, MarketPicture, MarketReady, MarketSource } from "./segment-session.ts";
 
 const app = document.querySelector<HTMLElement>("#app");
 
@@ -60,6 +71,70 @@ function forgetSource(): void {
     // The tab can still drop the session copy.
   }
   sessionStorage.removeItem(SESSION_KEY);
+}
+
+function readStored(key: string): string | null {
+  try {
+    return localStorage.getItem(key) ?? sessionStorage.getItem(key);
+  } catch {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+}
+
+function writeStored(key: string, raw: string): void {
+  try {
+    localStorage.setItem(key, raw);
+    sessionStorage.removeItem(key);
+  } catch {
+    sessionStorage.setItem(key, raw);
+  }
+}
+
+function forgetStored(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // The tab can still drop the session copy.
+  }
+  sessionStorage.removeItem(key);
+}
+
+function readMarket(): MarketSource {
+  const saved = decodeMarket(readStored(MARKET_SESSION_KEY));
+  return saved ? marketSource(saved) : sampleMarketSource();
+}
+
+function readDeal(): DealSource {
+  const saved = decodeDeal(readStored(DEAL_SESSION_KEY));
+  return saved ? dealSource(saved) : sampleDealSource();
+}
+
+function writeMarket(saved: MarketSource): void {
+  writeStored(MARKET_SESSION_KEY, JSON.stringify(saved));
+}
+
+function writeDeal(saved: DealSource): void {
+  writeStored(DEAL_SESSION_KEY, JSON.stringify(saved));
+}
+
+function optionalInt(value: string): number | undefined {
+  const text = value.trim();
+  if (text === "") {
+    return undefined;
+  }
+  const amount = Number(text);
+  if (!Number.isInteger(amount)) {
+    throw new Error("Нужно целое число. Пустое поле остаётся пустым.");
+  }
+  return amount;
+}
+
+function pictureAnswer(value: string): PictureAnswer | undefined {
+  return value === "yes" || value === "no" ? value : undefined;
 }
 
 function kept(
@@ -229,6 +304,281 @@ function bindCorridor(): void {
   ready?.addEventListener("submit", (event) => {
     event.preventDefault();
     writeSource(kept(readSource(), { ready: readyFromForm(ready) ?? null }));
+    paint();
+  });
+}
+
+function marketSkuFromForm(form: HTMLFormElement, previous?: MarketSku): MarketSku | undefined {
+  const data = new FormData(form);
+  const name = String(data.get("skuName") ?? "").trim();
+  if (!name) {
+    return undefined;
+  }
+  const sku: MarketSku = { name };
+  const priceRub = optionalInt(String(data.get("priceRub") ?? ""));
+  const commissionRub = optionalInt(String(data.get("commissionRub") ?? ""));
+  const logisticsRub = optionalInt(String(data.get("logisticsRub") ?? ""));
+  const costRub = optionalInt(String(data.get("costRub") ?? ""));
+  const promoRub = optionalInt(String(data.get("promoRub") ?? ""));
+  if (priceRub !== undefined) sku.priceRub = priceRub;
+  else if (previous?.name === name && previous.priceRub !== undefined) sku.priceRub = previous.priceRub;
+  if (commissionRub !== undefined) sku.commissionRub = commissionRub;
+  else if (previous?.name === name && previous.commissionRub !== undefined) sku.commissionRub = previous.commissionRub;
+  if (logisticsRub !== undefined) sku.logisticsRub = logisticsRub;
+  else if (previous?.name === name && previous.logisticsRub !== undefined) sku.logisticsRub = previous.logisticsRub;
+  if (costRub !== undefined) sku.costRub = costRub;
+  else if (previous?.name === name && previous.costRub !== undefined) sku.costRub = previous.costRub;
+  if (promoRub !== undefined) sku.promoRub = promoRub;
+  else if (previous?.name === name && previous.promoRub !== undefined) sku.promoRub = previous.promoRub;
+  return sku;
+}
+
+function marketPictureFromForm(form: HTMLFormElement): MarketPicture | undefined {
+  const data = new FormData(form);
+  const picture: MarketPicture = {};
+  const exportReady = pictureAnswer(String(data.get("exportReady") ?? ""));
+  const commissionKnown = pictureAnswer(String(data.get("commissionKnown") ?? ""));
+  const promoKnown = pictureAnswer(String(data.get("promoKnown") ?? ""));
+  const ordersCounted = pictureAnswer(String(data.get("ordersCounted") ?? ""));
+  if (exportReady) picture.exportReady = exportReady;
+  if (commissionKnown) picture.commissionKnown = commissionKnown;
+  if (promoKnown) picture.promoKnown = promoKnown;
+  if (ordersCounted) picture.ordersCounted = ordersCounted;
+  return Object.keys(picture).length > 0 ? picture : undefined;
+}
+
+function dealPictureFromForm(form: HTMLFormElement): DealPicture | undefined {
+  const data = new FormData(form);
+  const picture: DealPicture = {};
+  const inquiriesCounted = pictureAnswer(String(data.get("inquiriesCounted") ?? ""));
+  const crmReady = pictureAnswer(String(data.get("crmReady") ?? ""));
+  const dealLinkKnown = pictureAnswer(String(data.get("dealLinkKnown") ?? ""));
+  if (inquiriesCounted) picture.inquiriesCounted = inquiriesCounted;
+  if (crmReady) picture.crmReady = crmReady;
+  if (dealLinkKnown) picture.dealLinkKnown = dealLinkKnown;
+  return Object.keys(picture).length > 0 ? picture : undefined;
+}
+
+function marketReadyFromForm(form: HTMLFormElement): MarketReady | undefined {
+  const ready: MarketReady = {};
+  if (form.querySelector<HTMLInputElement>("[name=skuCard]")?.checked) ready.skuCard = true;
+  if (form.querySelector<HTMLInputElement>("[name=cabinet]")?.checked) ready.cabinet = true;
+  if (form.querySelector<HTMLInputElement>("[name=orderLog]")?.checked) ready.orderLog = true;
+  return Object.keys(ready).length > 0 ? ready : undefined;
+}
+
+function dealReadyFromForm(form: HTMLFormElement): DealReady | undefined {
+  const ready: DealReady = {};
+  if (form.querySelector<HTMLInputElement>("[name=form]")?.checked) ready.form = true;
+  if (form.querySelector<HTMLInputElement>("[name=manager]")?.checked) ready.manager = true;
+  if (form.querySelector<HTMLInputElement>("[name=inquiryLog]")?.checked) ready.inquiryLog = true;
+  return Object.keys(ready).length > 0 ? ready : undefined;
+}
+
+function bindSegments(): void {
+  const shopStart = document.querySelector<HTMLFormElement>("#shop-start");
+  shopStart?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#error");
+    if (error) error.textContent = "";
+    try {
+      const data = new FormData(shopStart);
+      const brief: MarketBrief = {
+        marketplace: String(data.get("marketplace") ?? "") as Marketplace,
+        monthlyBudgetRub: Number(data.get("monthlyBudgetRub")),
+        horizonWeeks: Number(data.get("horizonWeeks")),
+      };
+      const skuName = String(data.get("skuName") ?? "").trim();
+      const previous = readMarket();
+      if (skuName) {
+        brief.sku = previous.origin === "brief" && previous.brief.sku?.name === skuName ? { ...previous.brief.sku, name: skuName } : { name: skuName };
+      }
+      if (previous.origin === "brief" && previous.brief.weekCounts) {
+        brief.weekCounts = previous.brief.weekCounts;
+      }
+      const forecast = runMarketBrief(brief);
+      writeMarket({
+        brief,
+        scenarioId: forecast.scenarios.find((item) => item.id === "keep_promo")?.id ?? forecast.scenarios[0]!.id,
+        origin: "brief",
+        ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
+        ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
+      });
+      location.assign(appHref("/shop/now"));
+    } catch (caught) {
+      if (error) error.textContent = caught instanceof Error ? caught.message : "Не получилось сохранить";
+    }
+  });
+
+  document.querySelector("#open-shop-sample")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    writeMarket(sampleMarketSource());
+    location.assign(appHref("/shop/now"));
+  });
+
+  const shopNow = document.querySelector<HTMLFormElement>("#shop-now");
+  shopNow?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const source = readMarket();
+    const sku = marketSkuFromForm(shopNow, source.brief.sku);
+    const brief: MarketBrief = { ...source.brief };
+    if (sku) brief.sku = sku;
+    else delete brief.sku;
+    const forecast = runMarketBrief(brief);
+    const picture = marketPictureFromForm(shopNow);
+    writeMarket({
+      brief,
+      scenarioId: forecast.scenarios.find((item) => item.id === source.scenarioId)?.id ?? forecast.scenarios.find((item) => item.id === "keep_promo")?.id ?? forecast.scenarios[0]!.id,
+      origin: "brief",
+      ...(picture ? { picture } : {}),
+      ...(source.ready ? { ready: source.ready } : {}),
+    });
+    location.assign(appHref("/shop/moves"));
+  });
+
+  const dealStart = document.querySelector<HTMLFormElement>("#deal-start");
+  dealStart?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error = document.querySelector("#error");
+    if (error) error.textContent = "";
+    try {
+      const data = new FormData(dealStart);
+      const brief: DealBrief = {
+        monthlyBudgetRub: Number(data.get("monthlyBudgetRub")),
+        horizonWeeks: Number(data.get("horizonWeeks")),
+      };
+      const dealCycleWeeks = optionalInt(String(data.get("dealCycleWeeks") ?? ""));
+      const testSpendRub = optionalInt(String(data.get("testSpendRub") ?? ""));
+      if (dealCycleWeeks !== undefined) brief.dealCycleWeeks = dealCycleWeeks;
+      if (testSpendRub !== undefined) brief.testSpendRub = testSpendRub;
+      const previous = readDeal();
+      if (previous.origin === "brief") {
+        if (previous.brief.currentSpendRub !== undefined) brief.currentSpendRub = previous.brief.currentSpendRub;
+        if (previous.brief.currentInquiries !== undefined) brief.currentInquiries = previous.brief.currentInquiries;
+        if (previous.brief.currentDeals !== undefined) brief.currentDeals = previous.brief.currentDeals;
+        if (previous.brief.weekCounts) brief.weekCounts = previous.brief.weekCounts;
+      }
+      const forecast = runDealBrief(brief);
+      writeDeal({
+        brief,
+        scenarioId: forecast.scenarios.find((item) => item.id === "test_one_channel")?.id ?? forecast.scenarios[0]!.id,
+        origin: "brief",
+        ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
+        ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
+      });
+      location.assign(appHref("/deal/now"));
+    } catch (caught) {
+      if (error) error.textContent = caught instanceof Error ? caught.message : "Не получилось сохранить";
+    }
+  });
+
+  document.querySelector("#open-deal-sample")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    writeDeal(sampleDealSource());
+    location.assign(appHref("/deal/now"));
+  });
+
+  const dealNow = document.querySelector<HTMLFormElement>("#deal-now");
+  dealNow?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const source = readDeal();
+    const data = new FormData(dealNow);
+    const brief: DealBrief = { ...source.brief };
+    const currentSpendRub = optionalInt(String(data.get("currentSpendRub") ?? ""));
+    const currentInquiries = optionalInt(String(data.get("currentInquiries") ?? ""));
+    const currentDeals = optionalInt(String(data.get("currentDeals") ?? ""));
+    if (currentSpendRub === undefined) delete brief.currentSpendRub;
+    else brief.currentSpendRub = currentSpendRub;
+    if (currentInquiries === undefined) delete brief.currentInquiries;
+    else brief.currentInquiries = currentInquiries;
+    if (currentDeals === undefined) delete brief.currentDeals;
+    else brief.currentDeals = currentDeals;
+    const forecast = runDealBrief(brief);
+    const picture = dealPictureFromForm(dealNow);
+    writeDeal({
+      brief,
+      scenarioId: forecast.scenarios.find((item) => item.id === source.scenarioId)?.id ?? forecast.scenarios.find((item) => item.id === "test_one_channel")?.id ?? forecast.scenarios[0]!.id,
+      origin: "brief",
+      ...(picture ? { picture } : {}),
+      ...(source.ready ? { ready: source.ready } : {}),
+    });
+    location.assign(appHref("/deal/moves"));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-segment-move]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const page = pageFromPath(location.pathname);
+      if (isShopPage(page)) {
+        const source = readMarket();
+        const scenarioId = button.dataset.segmentMove as MarketScenarioId;
+        if (!runMarketBrief(source.brief).scenarios.some((item) => item.id === scenarioId)) return;
+        writeMarket({ ...source, scenarioId, origin: source.origin });
+        paint();
+        return;
+      }
+      if (isDealPage(page)) {
+        const source = readDeal();
+        const scenarioId = button.dataset.segmentMove as DealScenarioId;
+        if (!runDealBrief(source.brief).scenarios.some((item) => item.id === scenarioId)) return;
+        writeDeal({ ...source, scenarioId, origin: source.origin });
+        paint();
+      }
+    });
+  });
+
+  const shopReady = document.querySelector<HTMLFormElement>("#shop-ready");
+  shopReady?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const source = readMarket();
+    const ready = marketReadyFromForm(shopReady);
+    writeMarket({ ...source, ...(ready ? { ready } : { ready: undefined }) });
+    paint();
+  });
+
+  const dealReady = document.querySelector<HTMLFormElement>("#deal-ready");
+  dealReady?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const source = readDeal();
+    const ready = dealReadyFromForm(dealReady);
+    writeDeal({ ...source, ...(ready ? { ready } : { ready: undefined }) });
+    paint();
+  });
+
+  const shopWeek = document.querySelector<HTMLFormElement>("#shop-week");
+  shopWeek?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const source = readMarket();
+    const data = new FormData(shopWeek);
+    const week: MarketWeek = {};
+    const orders = optionalInt(String(data.get("orders") ?? ""));
+    const commissionRub = optionalInt(String(data.get("commissionRub") ?? ""));
+    const promoRub = optionalInt(String(data.get("promoRub") ?? ""));
+    if (orders !== undefined) week.orders = orders;
+    if (commissionRub !== undefined) week.commissionRub = commissionRub;
+    if (promoRub !== undefined) week.promoRub = promoRub;
+    const brief: MarketBrief = { ...source.brief, weekCounts: [...(source.brief.weekCounts ?? []), week] };
+    runMarketBrief(brief);
+    writeMarket({ ...source, brief, origin: "brief" });
+    paint();
+  });
+
+  const dealWeek = document.querySelector<HTMLFormElement>("#deal-week");
+  dealWeek?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const source = readDeal();
+    const data = new FormData(dealWeek);
+    const week: DealWeek = {};
+    const spendRub = optionalInt(String(data.get("spendRub") ?? ""));
+    const inquiries = optionalInt(String(data.get("inquiries") ?? ""));
+    const talks = optionalInt(String(data.get("talks") ?? ""));
+    const deals = optionalInt(String(data.get("deals") ?? ""));
+    if (spendRub !== undefined) week.spendRub = spendRub;
+    if (inquiries !== undefined) week.inquiries = inquiries;
+    if (talks !== undefined) week.talks = talks;
+    if (deals !== undefined) week.deals = deals;
+    const brief: DealBrief = { ...source.brief, weekCounts: [...(source.brief.weekCounts ?? []), week] };
+    runDealBrief(brief);
+    writeDeal({ ...source, brief, origin: "brief" });
     paint();
   });
 }
@@ -705,9 +1055,10 @@ function paint(): void {
       history.replaceState(null, "", `${location.pathname}${location.hash}`);
     }
   }
-  app.innerHTML = renderDocument(location.pathname, readSource());
+  app.innerHTML = renderDocument(location.pathname, readSource(), readMarket(), readDeal());
   bindDemo();
   bindCorridor();
+  bindSegments();
   bindChoices(document);
   bindCopy(document);
   bindDrop(document);
@@ -718,7 +1069,14 @@ function paint(): void {
   bindAccount();
   bindTour();
   document.querySelector("#forget-brief")?.addEventListener("click", () => {
-    forgetSource();
+    const page = pageFromPath(location.pathname);
+    if (isShopPage(page)) {
+      forgetStored(MARKET_SESSION_KEY);
+    } else if (isDealPage(page)) {
+      forgetStored(DEAL_SESSION_KEY);
+    } else {
+      forgetSource();
+    }
     paint();
   });
   const target = location.hash.replace(/^#/, "");

@@ -21,7 +21,7 @@
 -- Демо: [docs/prismb-prd-step-21.md](docs/prismb-prd-step-21.md)
 -- Неделя: [docs/prismb-prd-step-25.md](docs/prismb-prd-step-25.md), [docs/prismb-prd-step-26.md](docs/prismb-prd-step-26.md).
 -- Каталог: [docs/prismb-prd-step-27.md](docs/prismb-prd-step-27.md), [docs/prismb-prd-step-28.md](docs/prismb-prd-step-28.md), [docs/prismb-prd-step-29.md](docs/prismb-prd-step-29.md), [docs/prismb-prd-step-30.md](docs/prismb-prd-step-30.md), [docs/prismb-prd-step-31.md](docs/prismb-prd-step-31.md), [docs/prismb-prd-step-32.md](docs/prismb-prd-step-32.md), [docs/prismb-prd-step-33.md](docs/prismb-prd-step-33.md), [docs/prismb-prd-step-34.md](docs/prismb-prd-step-34.md).
--- Кейсы и возврат: [docs/prismb-prd-step-35.md](docs/prismb-prd-step-35.md), [docs/prismb-prd-step-36.md](docs/prismb-prd-step-36.md), [docs/prismb-prd-step-37.md](docs/prismb-prd-step-37.md), [docs/prismb-prd-step-38.md](docs/prismb-prd-step-38.md), [docs/prismb-prd-step-39.md](docs/prismb-prd-step-39.md), [docs/prismb-prd-step-40.md](docs/prismb-prd-step-40.md), [docs/prismb-prd-step-41.md](docs/prismb-prd-step-41.md).
+-- Кейсы и возврат: [docs/prismb-prd-step-35.md](docs/prismb-prd-step-35.md), [docs/prismb-prd-step-36.md](docs/prismb-prd-step-36.md), [docs/prismb-prd-step-37.md](docs/prismb-prd-step-37.md), [docs/prismb-prd-step-38.md](docs/prismb-prd-step-38.md), [docs/prismb-prd-step-39.md](docs/prismb-prd-step-39.md), [docs/prismb-prd-step-40.md](docs/prismb-prd-step-40.md), [docs/prismb-prd-step-41.md](docs/prismb-prd-step-41.md), [docs/prismb-prd-step-42.md](docs/prismb-prd-step-42.md).
 
 - `forecast/` — ядро на TypeScript, без React. Считает звонки для сегмента А. Из корня: `make test` и `make check`. Один раз `make hooks` ставит эти же команды перед коммитом.
 

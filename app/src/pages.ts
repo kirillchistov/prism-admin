@@ -3,7 +3,10 @@ import type { CallRange, ExplanationItem, LocalBrief, LocalForecast, LocalScenar
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { planPlainText } from "./plan-text.ts";
 import { CORRIDOR_STEPS, launchLine, moveByScenario, neighborCardNote, neighborPlaces, ownerMoves, ownerRecordSteps, ownerSelfSteps, pictureLabel, readAddress, whyLine } from "./corridor.ts";
-import { APP_ROUTES, appHref, isCorridorPage, pageFromPath } from "./routes.ts";
+import { APP_ROUTES, appHref, isCorridorPage, isDealPage, isOwnerPage, isShopPage, pageFromPath } from "./routes.ts";
+import { renderDealPage, renderShopPage } from "./segment-pages.ts";
+import { sampleDealSource, sampleMarketSource } from "./segment-session.ts";
+import type { DealSource, MarketSource } from "./segment-session.ts";
 import { skillsByStatus } from "./skills.ts";
 import type { PageId } from "./routes.ts";
 import type { NeighborCard, PictureAnswer } from "./session.ts";
@@ -144,6 +147,8 @@ function landing(): string {
         <a class="btn btn-ghost" href="${appHref("/now")}" id="open-sample">Смотреть пример</a>
         <a class="btn btn-ghost" href="${appHref("/clients")}">Клиенты</a>
         <a class="btn btn-ghost" href="${appHref("/demo")}">Шесть вопросов</a>
+        <a class="btn btn-ghost" href="${appHref("/shop/start")}">Продаю на площадке</a>
+        <a class="btn btn-ghost" href="${appHref("/deal/start")}">B2B</a>
       </div>
       <div class="stage tour" id="tour" data-step="0">
         <div class="rail" role="tablist" aria-label="Проход по экранам">
@@ -991,7 +996,13 @@ function weekScreen(source: ScreenSource): string {
   </div>`;
 }
 
-function pageBody(page: PageId, source: ScreenSource): string {
+function pageBody(page: PageId, source: ScreenSource, market: MarketSource, deal: DealSource): string {
+  if (isShopPage(page)) {
+    return renderShopPage(page, market);
+  }
+  if (isDealPage(page)) {
+    return renderDealPage(page, deal);
+  }
   const view = page === "landing" ? null : viewOf(source);
   switch (page) {
     case "landing":
@@ -1049,13 +1060,18 @@ function sidebar(active: PageId): string {
   return `<aside class="sidebar">${brand()}${nav}<p class="fine">Считаем звонки.</p></aside>`;
 }
 
-export function renderDocument(pathname: string, source: ScreenSource = sampleSource()): string {
+export function renderDocument(
+  pathname: string,
+  source: ScreenSource = sampleSource(),
+  market: MarketSource = sampleMarketSource(),
+  deal: DealSource = sampleDealSource(),
+): string {
   const page = pageFromPath(pathname);
-  const body = pageBody(page, source);
+  const body = pageBody(page, source, market, deal);
   if (page === "landing") {
     return body;
   }
-  if (isCorridorPage(page)) {
+  if (isOwnerPage(page) || isCorridorPage(page)) {
     return `<div class="corridor-shell"><header class="corridor-top">${brand()}<a href="${appHref("/dashboard")}">Разбор</a></header><main class="content">${body}</main></div>`;
   }
   return `<div class="shell">${sidebar(page)}<main class="content">${body}</main></div>`;

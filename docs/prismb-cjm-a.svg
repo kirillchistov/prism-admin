@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" role="img" aria-labelledby="cjm-a-title cjm-a-desc" style="width:100%;height:auto;max-width:1000px">
+  <title id="cjm-a-title">Путь сегмента А</title>
+  <desc id="cjm-a-desc">Работа: куда отдать деньги этого месяца и что спросить с подрядчика. Сплошные шаги есть на экране. Штрихом показаны ROMI и обход сайта. Штрих-пунктиром — расход из кабинета и живая Метрика. A-ha: ход с потолком и звонками, план с черновиками, фраза решения после недели.</desc>
+  <style>
+    .aha { animation: aha 2.4s ease-in-out infinite; }
+    @keyframes aha { 50% { stroke-opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { .aha { animation: none; } .motion { display: none; } }
+  </style>
+  <rect width="1000" height="470" rx="16" fill="#f8fafc"/>
+  <text x="24" y="32" fill="#0f172a" font-family="system-ui,sans-serif" font-size="16" font-weight="650">Сегмент А. Локальная сеть</text>
+  <text x="24" y="54" fill="#334155" font-family="system-ui,sans-serif" font-size="13">Работа: поток в точках просел — куда отдать деньги этого месяца и что спросить с подрядчика.</text>
+  <g font-family="system-ui,sans-serif" font-size="11" fill="#334155">
+    <rect x="24" y="72" width="14" height="14" rx="3" fill="#dbeafe" stroke="#1d4ed8"/>
+    <text x="44" y="83">Ввод</text>
+    <rect x="96" y="72" width="14" height="14" rx="3" fill="#ccfbf1" stroke="#0f766e"/>
+    <text x="116" y="83">Расчёт из названного</text>
+    <rect x="258" y="72" width="14" height="14" rx="3" fill="#ffedd5" stroke="#c2410c"/>
+    <text x="278" y="83">Вывод</text>
+    <rect x="338" y="72" width="14" height="14" rx="3" fill="#fff" stroke="#94a3b8" stroke-dasharray="4 3"/>
+    <text x="358" y="83">Экрана нет</text>
+    <rect x="448" y="72" width="22" height="14" rx="3" fill="#fff" stroke="#0f766e" stroke-dasharray="7 3 2 3"/>
+    <text x="476" y="83">Живого источника нет</text>
+    <circle cx="640" cy="79" r="7" fill="none" stroke="#7c3aed" stroke-width="2"/>
+    <text x="654" y="83">A-ha</text>
+  </g>
+  <path d="M92 188 H908" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round"/>
+  <path id="spine-a" d="M92 188 H908" fill="none" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 8" class="motion">
+    <animate attributeName="stroke-dashoffset" from="0" to="-56" dur="1.8s" repeatCount="indefinite"/>
+  </path>
+  <g font-family="system-ui,sans-serif" text-anchor="middle">
+    <g>
+      <rect x="24" y="148" width="116" height="80" rx="12" fill="#ffedd5" stroke="#c2410c"/>
+      <text x="82" y="176" fill="#0f172a" font-size="13" font-weight="650">Повод</text>
+      <text x="82" y="194" fill="#475569" font-size="11">лендинг:</text>
+      <text x="82" y="208" fill="#475569" font-size="11">куда отдать бюджет</text>
+    </g>
+    <g>
+      <rect x="156" y="148" width="116" height="80" rx="12" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="214" y="176" fill="#0f172a" font-size="13" font-weight="650">Кто вы</text>
+      <text x="214" y="194" fill="#475569" font-size="11">категория,</text>
+      <text x="214" y="208" fill="#475569" font-size="11">бюджет, срок</text>
+    </g>
+    <g>
+      <rect x="288" y="148" width="116" height="80" rx="12" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="346" y="176" fill="#0f172a" font-size="13" font-weight="650">Что сейчас</text>
+      <text x="346" y="194" fill="#475569" font-size="11">опросник и соседи</text>
+      <text x="346" y="208" fill="#475569" font-size="11">по имени</text>
+    </g>
+    <g>
+      <rect x="414" y="140" width="124" height="96" rx="14" fill="none" stroke="#7c3aed" stroke-width="2">
+        <animate attributeName="stroke-opacity" values="1;.35;1" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="420" y="148" width="112" height="80" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
+      <text x="476" y="172" fill="#7c3aed" font-size="10" font-weight="700">A-ha</text>
+      <text x="476" y="190" fill="#0f172a" font-size="13" font-weight="650">Ход</text>
+      <text x="476" y="206" fill="#475569" font-size="11">потолок и</text>
+      <text x="476" y="218" fill="#475569" font-size="11">диапазон звонков</text>
+    </g>
+    <g>
+      <rect x="546" y="140" width="124" height="96" rx="14" fill="none" stroke="#7c3aed" stroke-width="2">
+        <animate attributeName="stroke-opacity" values="1;.35;1" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="552" y="148" width="112" height="80" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
+      <text x="608" y="172" fill="#7c3aed" font-size="10" font-weight="700">A-ha</text>
+      <text x="608" y="190" fill="#0f172a" font-size="13" font-weight="650">План</text>
+      <text x="608" y="206" fill="#475569" font-size="11">черновики и</text>
+      <text x="608" y="218" fill="#475569" font-size="11">оценка 1–5</text>
+    </g>
+    <g>
+      <rect x="684" y="148" width="116" height="80" rx="12" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="742" y="176" fill="#0f172a" font-size="13" font-weight="650">Неделя</text>
+      <text x="742" y="194" fill="#475569" font-size="11">готовность,</text>
+      <text x="742" y="208" fill="#475569" font-size="11">расход и звонки</text>
+    </g>
+    <g>
+      <rect x="816" y="140" width="160" height="96" rx="14" fill="none" stroke="#7c3aed" stroke-width="2">
+        <animate attributeName="stroke-opacity" values="1;.35;1" dur="2.4s" repeatCount="indefinite"/>
+      </rect>
+      <rect x="824" y="148" width="144" height="80" rx="12" fill="#ffedd5" stroke="#c2410c" stroke-width="2"/>
+      <text x="896" y="172" fill="#7c3aed" font-size="10" font-weight="700">A-ha</text>
+      <text x="896" y="190" fill="#0f172a" font-size="13" font-weight="650">Решение</text>
+      <text x="896" y="206" fill="#475569" font-size="11">продолжать,</text>
+      <text x="896" y="218" fill="#475569" font-size="11">остановить, сузить</text>
+    </g>
+  </g>
+  <g font-family="system-ui,sans-serif" font-size="11" text-anchor="middle" fill="#64748b">
+    <path d="M346 228 V300" stroke="#94a3b8" stroke-dasharray="4 3"/>
+    <rect x="278" y="300" width="136" height="52" rx="10" fill="#fff" stroke="#94a3b8" stroke-dasharray="4 3"/>
+    <text x="346" y="322">Живые карточки</text>
+    <text x="346" y="338">и обход сайта</text>
+    <path d="M476 236 V300" stroke="#94a3b8" stroke-dasharray="4 3"/>
+    <rect x="408" y="300" width="136" height="52" rx="10" fill="#fff" stroke="#94a3b8" stroke-dasharray="4 3"/>
+    <text x="476" y="322">ROMI и</text>
+    <text x="476" y="338">выручка</text>
+    <path d="M742 228 V300" stroke="#0f766e" stroke-dasharray="7 3 2 3"/>
+    <rect x="674" y="300" width="136" height="52" rx="10" fill="#fff" stroke="#0f766e" stroke-dasharray="7 3 2 3"/>
+    <text x="742" y="322">Расход из</text>
+    <text x="742" y="338">Директа и карт</text>
+    <path d="M896 236 V368" stroke="#0f766e" stroke-dasharray="7 3 2 3"/>
+    <rect x="828" y="368" width="136" height="52" rx="10" fill="#fff" stroke="#0f766e" stroke-dasharray="7 3 2 3"/>
+    <text x="896" y="390">Живая Метрика</text>
+    <text x="896" y="406">в расчёт</text>
+  </g>
+  <text x="24" y="452" fill="#64748b" font-family="system-ui,sans-serif" font-size="12">Пример оптики на ходу: 2ГИС, 10 000 ₽, 6–34 звонков, остаток 90 000 ₽. Это расчёт ядра, не замер кабинета.</text>
+</svg>

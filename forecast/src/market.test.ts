@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  marketOtherCompare,
   marketSiteCompare,
+  marketSkuMove,
   marketWeekDecision,
   marketWeekFacts,
   marketWeekReadings,
@@ -117,6 +119,28 @@ describe("marketplace remainder", () => {
     assert.equal(skuRemainder(brief.moreSkus[0]), 180);
     assert.equal(marketSiteCompare(brief).includes("530 ₽"), true);
     assert.equal(withoutMarketWeek(brief, 0).weekCounts, undefined);
+    assert.equal(runMarketBrief(brief).remainderRub, 170);
+  });
+
+  it("reads a move for each named product and compares a second marketplace only from named sums", () => {
+    const plate = { name: "Тарелка", priceRub: 800, commissionRub: 200, logisticsRub: 70, costRub: 250, promoRub: 100 };
+    const losing = { name: "Ваза", priceRub: 500, commissionRub: 200, logisticsRub: 80, costRub: 250, promoRub: 100 };
+    const brief = {
+      marketplace: "wildberries" as const,
+      monthlyBudgetRub: 80_000,
+      horizonWeeks: 8,
+      sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+      moreSkus: [plate, losing],
+      otherPlace: {
+        marketplace: "ozon" as const,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 300, logisticsRub: 90, costRub: 300, promoRub: 150 },
+      },
+    };
+    assert.equal(marketSkuMove(plate).id, "keep_promo");
+    assert.equal(marketSkuMove(losing).id, "cut_promo");
+    assert.equal(marketSkuMove({ name: "Набор", priceRub: 900 }).remainderRub, null);
+    assert.equal(marketOtherCompare(brief).includes("160 ₽"), true);
+    assert.equal(marketOtherCompare({ ...brief, otherPlace: { marketplace: "ozon", sku: { name: "Кружка" } } }).includes("появляется, только когда"), true);
     assert.equal(runMarketBrief(brief).remainderRub, 170);
   });
 });

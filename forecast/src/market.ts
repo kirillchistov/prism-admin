@@ -25,6 +25,11 @@ export interface MarketWeek {
   promoRub?: number;
 }
 
+export interface MarketOtherPlace {
+  marketplace: Marketplace;
+  sku: MarketSku;
+}
+
 export interface MarketBrief {
   marketplace: Marketplace;
   monthlyBudgetRub: number;
@@ -32,6 +37,7 @@ export interface MarketBrief {
   sku?: MarketSku;
   moreSkus?: readonly MarketSku[];
   ownSite?: MarketSku;
+  otherPlace?: MarketOtherPlace;
   weekCounts?: readonly MarketWeek[];
 }
 
@@ -103,6 +109,12 @@ function assertMarketBrief(brief: MarketBrief): void {
     assertSku(sku, "У товара должно быть имя");
   }
   assertSku(brief.ownSite, "У своего сайта должно быть имя");
+  if (brief.otherPlace) {
+    if (!MARKETPLACES.includes(brief.otherPlace.marketplace)) {
+      throw new Error(`Неизвестная площадка: ${String(brief.otherPlace.marketplace)}`);
+    }
+    assertSku(brief.otherPlace.sku, "У товара должно быть имя");
+  }
   for (const week of brief.weekCounts ?? []) {
     assertMoney(week.orders, "orders", true);
     assertMoney(week.commissionRub, "commissionRub", true);
@@ -265,6 +277,26 @@ export function marketSiteCompare(brief: MarketBrief): string {
     return "Сравнение со своим сайтом появляется, только когда все пять сумм названы и у товара, и у сайта.";
   }
   return `Площадка оставляет ${formatRub(marketplace)} с продажи. Свой сайт оставляет ${formatRub(site)}. Это названные суммы, не средние по рынку.`;
+}
+
+export function marketSkuMove(sku: MarketSku | undefined): { id: MarketScenarioId; title: string; remainderRub: number | null } {
+  const remainderRub = skuRemainder(sku);
+  if (remainderRub === null) {
+    return { id: "do_not_promote", title: "Продвижение не поднимать", remainderRub };
+  }
+  if (remainderRub < 0) {
+    return { id: "cut_promo", title: "Урезать продвижение", remainderRub };
+  }
+  return { id: "keep_promo", title: "Оставить текущее продвижение", remainderRub };
+}
+
+export function marketOtherCompare(brief: MarketBrief): string {
+  const first = skuRemainder(brief.sku);
+  const other = skuRemainder(brief.otherPlace?.sku);
+  if (first === null || other === null || !brief.otherPlace) {
+    return "Сравнение со второй площадкой появляется, только когда все пять сумм названы и у товара, и у второй площадки.";
+  }
+  return `${MARKETPLACE_LABELS[brief.marketplace]} оставляет ${formatRub(first)} с продажи. ${MARKETPLACE_LABELS[brief.otherPlace.marketplace]} оставляет ${formatRub(other)}. Это названные суммы, не средние по рынку.`;
 }
 
 export function withoutMarketWeek(brief: MarketBrief, recordIndex: number): MarketBrief {

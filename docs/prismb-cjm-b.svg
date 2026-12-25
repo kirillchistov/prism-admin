@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" role="img" aria-labelledby="cjm-b-title cjm-b-desc" style="width:100%;height:auto;max-width:1000px">
   <title id="cjm-b-title">Путь сегмента Б</title>
-  <desc id="cjm-b-desc">Работа: какие товары ещё оставляют деньги и что урезать до конца сезона. Сплошные шаги есть в коридоре площадки. Штрих-пунктиром — выгрузка кабинета, которую расчёт не читает. Штрихом — средняя комиссия, вторая площадка, ROMI и недельная маржа. A-ha: остаток из названных сумм, сравнение со своим сайтом и ход урезать или оставить.</desc>
+  <desc id="cjm-b-desc">Работа: какие товары ещё оставляют деньги и что урезать до конца сезона. Сплошные шаги есть в коридоре площадки. Штрих-пунктиром — выгрузка кабинета, которую расчёт не читает. Штрихом — средняя комиссия, ROMI и недельная маржа. A-ha: остаток из названных сумм, сравнение со своим сайтом и второй площадкой, ход урезать или оставить.</desc>
   <style>
     .aha { animation: aha 2.4s ease-in-out infinite; }
     @keyframes aha { 50% { stroke-opacity: .35; } }
@@ -37,8 +37,8 @@
     <g>
       <rect x="156" y="148" width="116" height="80" rx="12" fill="#dbeafe" stroke="#1d4ed8"/>
       <text x="214" y="176" fill="#0f172a" font-size="13" font-weight="650">Бриф</text>
-      <text x="214" y="194" fill="#475569" font-size="11">товары и</text>
-      <text x="214" y="208" fill="#475569" font-size="11">свой сайт</text>
+      <text x="214" y="194" fill="#475569" font-size="11">товары, сайт</text>
+      <text x="214" y="208" fill="#475569" font-size="11">и вторая площадка</text>
     </g>
     <g>
       <rect x="284" y="140" width="140" height="96" rx="14" fill="none" stroke="#7c3aed" stroke-width="2">
@@ -48,7 +48,7 @@
       <text x="354" y="172" fill="#7c3aed" font-size="10" font-weight="700">A-ha</text>
       <text x="354" y="190" fill="#0f172a" font-size="13" font-weight="650">Остаток</text>
       <text x="354" y="206" fill="#475569" font-size="11">из названных сумм</text>
-      <text x="354" y="218" fill="#475569" font-size="11">и свой сайт</text>
+      <text x="354" y="218" fill="#475569" font-size="11">сайт и вторая площадка</text>
     </g>
     <g>
       <rect x="436" y="140" width="140" height="96" rx="14" fill="none" stroke="#7c3aed" stroke-width="2">
@@ -90,8 +90,8 @@
     <text x="354" y="338">рынка</text>
     <path d="M506 236 V300" stroke="#94a3b8" stroke-dasharray="4 3"/>
     <rect x="438" y="300" width="136" height="52" rx="10" fill="#fff" stroke="#94a3b8" stroke-dasharray="4 3"/>
-    <text x="506" y="322">Вторая площадка</text>
-    <text x="506" y="338">и ROMI</text>
+    <text x="506" y="322">ROMI</text>
+    <text x="506" y="338">и средняя ставка</text>
     <path d="M782 228 V368" stroke="#94a3b8" stroke-dasharray="4 3"/>
     <rect x="714" y="368" width="136" height="52" rx="10" fill="#fff" stroke="#94a3b8" stroke-dasharray="4 3"/>
     <text x="782" y="390">Недельная маржа</text>

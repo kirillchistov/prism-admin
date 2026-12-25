@@ -880,6 +880,7 @@ describe("landing and demo shell", () => {
     assert.equal(pastedShop.includes("Источник · Ozon"), true);
     assert.equal(pastedShop.includes("170 ₽"), true);
     assert.equal(decodeMarket(JSON.stringify({ brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6 }, scenarioId: "do_not_promote", exportText: "  заказы,4  " }))?.exportText, "заказы,4");
+    assert.equal(decodeMarket(JSON.stringify({ brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6 }, scenarioId: "do_not_promote", exportTexts: [{ text: "заказы,4", marketplace: "ozon" }, { text: "заказы,8", marketplace: "ozon" }] }))?.exportTexts?.length, 2);
     assert.equal(decodeMarket(JSON.stringify({ brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6 }, scenarioId: "do_not_promote", exportText: "   " }))?.exportText, undefined);
     const blankMarket = renderDocument("/shop/moves", undefined, {
       brief: { marketplace: "ozon", monthlyBudgetRub: 40_000, horizonWeeks: 6, sku: { name: "Набор", priceRub: 900 } },
@@ -944,6 +945,114 @@ describe("landing and demo shell", () => {
     assert.equal(named.includes("Адрес не назван"), true);
     assert.equal(named.includes("Ставку и бюджет соседа не знаем"), true);
     assert.equal(named.includes("Соседей вы не назвали"), false);
+    const corridorMoves = renderDocument("/moves");
+    assert.equal(corridorMoves.includes("Считаем звонки. Выручку не обещаем."), true);
+    assert.equal(corridorMoves.includes("Объяснение"), true);
+    const corridorWeek = renderDocument("/week");
+    assert.equal(corridorWeek.includes('id="export-paste"'), true);
+    assert.equal(corridorWeek.includes("Яндекс Метрик"), true);
+    assert.equal(corridorWeek.includes('href="/skills"'), true);
+    const pastedWeek = renderDocument(
+      "/week",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+        exportText: "визиты,12",
+      }),
+    );
+    assert.equal(pastedWeek.includes("визиты,12"), true);
+    assert.equal(pastedWeek.includes("Источник · Яндекс Метрика"), true);
+    assert.match(
+      renderDocument(
+        "/moves",
+        briefSource({
+          brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+          scenarioId: "test_one_channel",
+          origin: "brief",
+          exportText: "визиты,12",
+        }),
+      ),
+      /6–34/,
+    );
+    const shopPlanCopy = renderDocument("/shop/plan");
+    assert.equal(shopPlanCopy.includes("Скопировать текст"), true);
+    assert.equal(shopPlanCopy.includes("Насколько этот план полезен?"), true);
+    const shopMovesMore = renderDocument("/shop/moves", undefined, {
+      brief: {
+        marketplace: "wildberries",
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+        moreSkus: [{ name: "Тарелка", priceRub: 800, commissionRub: 200, logisticsRub: 70, costRub: 250, promoRub: 100 }],
+        otherPlace: {
+          marketplace: "ozon",
+          sku: { name: "Кружка", priceRub: 1_000, commissionRub: 300, logisticsRub: 90, costRub: 300, promoRub: 150 },
+        },
+      },
+      scenarioId: "keep_promo",
+      origin: "brief",
+    });
+    assert.equal(shopMovesMore.includes("Тарелка"), true);
+    assert.equal(shopMovesMore.includes("Оставить текущее продвижение"), true);
+    assert.equal(shopMovesMore.includes("180 ₽"), true);
+    const shopNowOther = renderDocument("/shop/now", undefined, {
+      brief: {
+        marketplace: "wildberries",
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+        otherPlace: {
+          marketplace: "ozon",
+          sku: { name: "Кружка", priceRub: 1_000, commissionRub: 300, logisticsRub: 90, costRub: 300, promoRub: 150 },
+        },
+      },
+      scenarioId: "keep_promo",
+      origin: "brief",
+      exportTexts: [
+        { text: "заказы,12", marketplace: "wildberries" },
+        { text: "заказы,4", marketplace: "ozon" },
+      ],
+    });
+    assert.equal(shopNowOther.includes("160 ₽"), true);
+    assert.equal(shopNowOther.includes("заказы,12"), true);
+    assert.equal(shopNowOther.includes("заказы,4"), true);
+    assert.equal(shopNowOther.includes("Источник · Ozon"), true);
+    const shopPlanMore = renderDocument("/shop/plan", undefined, {
+      brief: {
+        marketplace: "wildberries",
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        sku: { name: "Кружка", priceRub: 1_000, commissionRub: 250, logisticsRub: 80, costRub: 300, promoRub: 200 },
+        moreSkus: [{ name: "Тарелка", priceRub: 800, commissionRub: 200, logisticsRub: 70, costRub: 250, promoRub: 100 }],
+      },
+      scenarioId: "keep_promo",
+      origin: "brief",
+    });
+    assert.equal(shopPlanMore.includes("Тарелка"), true);
+    assert.equal((shopPlanMore.match(/Черновик/g) ?? []).length >= 2, true);
+    const dealPlanCopy = renderDocument("/deal/plan");
+    assert.equal(dealPlanCopy.includes("Скопировать текст"), true);
+    assert.equal(dealPlanCopy.includes("Насколько этот план полезен?"), true);
+    const dealNowManager = renderDocument("/deal/now", undefined, undefined, {
+      brief: { monthlyBudgetRub: 80_000, horizonWeeks: 8, managerName: "Анна" },
+      scenarioId: "test_one_channel",
+      origin: "brief",
+    });
+    assert.equal(dealNowManager.includes("Анна"), true);
+    assert.equal(dealNowManager.includes('name="managerName"'), true);
+    const dealWeekTaken = renderDocument("/deal/week", undefined, undefined, {
+      brief: {
+        monthlyBudgetRub: 80_000,
+        horizonWeeks: 8,
+        weekCounts: [{ inquiries: 4, taken: 2 }],
+      },
+      scenarioId: "test_one_channel",
+      origin: "brief",
+    });
+    assert.equal(dealWeekTaken.includes('name="taken"'), true);
+    assert.equal(dealWeekTaken.includes("до менеджера: 2"), true);
+    assert.equal(dealWeekTaken.includes("Сделку из этого числа не считаем"), true);
     const keptNeighbors = decodeSession(
       encodeSession({
         brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },

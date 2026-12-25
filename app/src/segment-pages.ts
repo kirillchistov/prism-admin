@@ -5,8 +5,11 @@ import {
   dealWeekReadings,
   formatRub,
   MARKETPLACE_LABELS,
+  MARKETPLACES,
+  marketOtherCompare,
   marketProducts,
   marketSiteCompare,
+  marketSkuMove,
   marketWeekDecision,
   marketWeekFacts,
   marketWeekReadings,
@@ -18,8 +21,9 @@ import type { DealScenario, DealScenarioId, MarketScenario, MarketScenarioId, Ma
 import { pictureLabel } from "./corridor.ts";
 import { appHref } from "./routes.ts";
 import type { PageId } from "./routes.ts";
+import { marketExports } from "./segment-session.ts";
 import type { DealSource, MarketSource } from "./segment-session.ts";
-import type { PictureAnswer } from "./session.ts";
+import type { PictureAnswer, UsefulnessScore } from "./session.ts";
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
@@ -256,10 +260,72 @@ function skuFactLines(sku: MarketSku | undefined): string[] {
   ];
 }
 
-function shopCardDraft(source: MarketSource): string {
+function shopCardDraft(source: MarketSource, sku: MarketSku | undefined = source.brief.sku): string {
   const marketplace = MARKETPLACE_LABELS[source.brief.marketplace];
-  const lines = skuFactLines(source.brief.sku);
+  const lines = skuFactLines(sku);
   return `${marketplace}. ${lines.join(" ")} Описание, фото и чужие цены черновик не дописывает.`;
+}
+
+function shopCardDrafts(source: MarketSource): string {
+  return marketProducts(source.brief)
+    .map((sku) => `<p class="week-beside">${DRAFT} ${escapeHtml(shopCardDraft(source, sku))}</p>`)
+    .join("");
+}
+
+function extraSkuMoves(source: MarketSource): string {
+  const extras = marketProducts(source.brief).slice(1);
+  if (extras.length === 0) {
+    return "";
+  }
+  return extras
+    .map((sku) => {
+      const move = marketSkuMove(sku);
+      const remainder = move.remainderRub === null ? `${RULE} остаток не назван` : `${FACT} ${escapeHtml(formatRub(move.remainderRub))}`;
+      return `<article class="block"><div class="block-head"><div><h2>${escapeHtml(sku.name)}</h2><p class="subhead">${escapeHtml(move.title)}</p></div></div><p>${remainder}</p></article>`;
+    })
+    .join("");
+}
+
+function shopExportHistory(source: MarketSource): string {
+  const items = marketExports(source);
+  if (items.length === 0) {
+    return `<p class="subhead">Файла пока нет.</p>`;
+  }
+  return items
+    .map((item) => `<p class="week-beside">${FACT} ${escapeHtml(item.text)} ${tag(`Источник · ${MARKETPLACE_LABELS[item.marketplace]}`, "fact")}</p>`)
+    .join("");
+}
+
+function usefulnessForm(score: UsefulnessScore | undefined): string {
+  const buttons = [1, 2, 3, 4, 5]
+    .map((value) => {
+      const pressed = score === value;
+      const klass = pressed ? "btn" : "btn btn-ghost";
+      return `<button class="${klass}" type="button" data-useful="${value}" aria-pressed="${pressed ? "true" : "false"}">${value}</button>`;
+    })
+    .join("");
+  return `<section id="useful" class="block"><div class="block-head"><div><h2>Насколько этот план полезен?</h2><p class="subhead">Оценка остаётся у этого брифа. Расчёт она не меняет.</p></div></div><div class="account-actions" id="usefulness">${buttons}</div></section>`;
+}
+
+function planCopy(title: string, lines: readonly string[]): string {
+  const plain = escapeHtml(lines.join("\n"));
+  return `<div class="plan"><div class="plan-head"><h3>${escapeHtml(title)}</h3><button type="button" class="btn btn-ghost" data-copy-plan>Скопировать текст</button></div><ul class="check">${lines.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul><pre class="plan-sheet">${plain}</pre></div>`;
+}
+
+function otherPlaceFields(source: MarketSource): string {
+  const other = source.brief.otherPlace;
+  const options = MARKETPLACES.map(
+    (place) => `<option value="${place}"${other?.marketplace === place ? " selected" : ""}>${escapeHtml(MARKETPLACE_LABELS[place])}</option>`,
+  ).join("");
+  return `<fieldset><legend>Вторая площадка</legend>
+        <label>Площадка<select name="otherMarketplace"><option value="">Не названа</option>${options}</select></label>
+        <label>Товар<input name="otherName" type="text" value="${escapeHtml(other?.sku.name ?? "")}" placeholder="тот же товар" /></label>
+        <label>Цена продажи, ₽<input name="otherPriceRub" type="number" min="1" step="1" value="${moneyValue(other?.sku.priceRub)}" /></label>
+        <label>Комиссия, ₽<input name="otherCommissionRub" type="number" min="0" step="1" value="${moneyValue(other?.sku.commissionRub)}" /></label>
+        <label>Логистика, ₽<input name="otherLogisticsRub" type="number" min="0" step="1" value="${moneyValue(other?.sku.logisticsRub)}" /></label>
+        <label>Себестоимость, ₽<input name="otherCostRub" type="number" min="0" step="1" value="${moneyValue(other?.sku.costRub)}" /></label>
+        <label>Продвижение с продажи, ₽<input name="otherPromoRub" type="number" min="0" step="1" value="${moneyValue(other?.sku.promoRub)}" /></label>
+      </fieldset>`;
 }
 
 function shopWeekReading(source: MarketSource): string {
@@ -360,14 +426,11 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
         ${skuFields("sku2", source.brief.moreSkus?.[0], "Второй товар")}
         ${skuFields("sku3", source.brief.moreSkus?.[1], "Третий товар")}
         ${skuFields("site", source.brief.ownSite, "Свой сайт")}
+        ${otherPlaceFields(source)}
         <button class="btn" type="submit">Дальше</button>
       </form>
       <section id="shop-export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Текст или CSV остаётся фактом этой площадки. Остаток из файла не считается.</p></div></div>
-        ${
-          source.exportText
-            ? `<p class="week-beside">${FACT} ${escapeHtml(source.exportText)} ${tag(`Источник · ${MARKETPLACE_LABELS[source.brief.marketplace]}`, "fact")}</p>`
-            : `<p class="subhead">Файла пока нет.</p>`
-        }
+        ${shopExportHistory(source)}
         <form id="shop-export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="shop-export-error"></p><button class="btn" type="submit">Записать факт</button></form>
       </section>
       <section class="block"><div class="block-head"><div><h2>Сейчас</h2></div></div>
@@ -379,6 +442,7 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
           <li><span>Остаток</span><span>${forecast.remainderRub === null ? `${RULE} не назван` : `${FACT} ${escapeHtml(formatRub(forecast.remainderRub))}`}</span></li>
           ${productRemainders(source)}
           <li><span>Свой сайт</span><span>${escapeHtml(marketSiteCompare(source.brief))}</span></li>
+          <li><span>Вторая площадка</span><span>${escapeHtml(marketOtherCompare(source.brief))}</span></li>
         </ul>
       </section>
     </div>`;
@@ -395,6 +459,7 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
       ${marketBanner(source)}
       <header class="page-head"><h1>Зачем и какой ход</h1><p>${escapeHtml(why)}</p></header>
       <div class="stack">${moveCards(marketMoves(source), scenario.id)}</div>
+      ${extraSkuMoves(source)}
       <p><a class="btn" href="${appHref("/shop/plan")}">К плану</a></p>
     </div>`;
   }
@@ -403,11 +468,12 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
     const self =
       scenario.id === "do_not_promote" || scenario.id === "cut_promo"
         ? ["Ставку продвижения не поднимаете.", "Сверяете названные суммы товара с кабинетом."]
-        : ["Оставляете названную ставку.", "Другие товары в этот ход не добавляете."];
+        : ["Оставляете названную ставку.", "У каждого названного товара свой ход на экране хода."];
     const contractor = [
       `Площадка: ${MARKETPLACE_LABELS[source.brief.marketplace]}.`,
       ...marketProducts(source.brief).flatMap((item) => skuFactLines(item)),
       marketSiteCompare(source.brief),
+      marketOtherCompare(source.brief),
       scenario.summary,
       scenario.remainderLabel,
     ];
@@ -417,9 +483,10 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
       ${marketBanner(source)}
       <header class="page-head"><h1>План</h1><p>Ход «${escapeHtml(move.title)}». Что сделать самому, что отдать тому, кто ведёт кабинет, и что записать.</p></header>
       <section class="block"><div class="block-head"><div><h2>Сами</h2></div></div><ul class="check">${self.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
-      <section class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div><ul class="check">${contractor.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
+      <section class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div>${planCopy("Текст тому, кто ведёт кабинет", contractor)}</section>
       <section class="block"><div class="block-head"><div><h2>Записать</h2></div></div><ul class="check">${record.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
-      <section class="block"><div class="block-head"><div><h2>Черновик карточки</h2><p class="subhead">Собран из площадки и названных сумм. Остаток он не заменяет.</p></div></div><p class="week-beside">${DRAFT} ${escapeHtml(shopCardDraft(source))}</p></section>
+      <section class="block"><div class="block-head"><div><h2>Черновик карточки</h2><p class="subhead">Собран из площадки и названных сумм каждого товара. Остаток он не заменяет.</p></div></div>${shopCardDrafts(source)}</section>
+      ${usefulnessForm(source.usefulness)}
       <p><a class="btn" href="${appHref("/shop/week")}">К неделе</a></p>
     </div>`;
   }
@@ -488,6 +555,7 @@ export function renderDealPage(page: PageId, source: DealSource): string {
         <label>Текущий расход, ₽<input name="currentSpendRub" type="number" min="0" step="1" value="${moneyValue(source.brief.currentSpendRub)}" /></label>
         <label>Заявки, если считали<input name="currentInquiries" type="number" min="0" step="1" value="${moneyValue(source.brief.currentInquiries)}" /></label>
         <label>Сделки, если считали<input name="currentDeals" type="number" min="0" step="1" value="${moneyValue(source.brief.currentDeals)}" /></label>
+        <label>Менеджер, который берёт заявку<input name="managerName" type="text" value="${escapeHtml(source.brief.managerName ?? "")}" placeholder="если знаете" /></label>
         <button class="btn" type="submit">Дальше</button>
       </form>
       <section id="deal-export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Текст или CSV остаётся фактом CRM или таблицы. Сделки из файла не считаются.</p></div></div>
@@ -505,6 +573,7 @@ export function renderDealPage(page: PageId, source: DealSource): string {
           <li><span>Связь со сделкой</span><span>${escapeHtml(pictureLabel(picture?.dealLinkKnown))}</span></li>
           <li><span>Названные сделки</span><span>${source.brief.currentDeals === undefined ? "не названо" : String(source.brief.currentDeals)}</span></li>
           <li><span>Стоимость до сделки</span><span>${escapeHtml(dealCostToDeal(source.brief))}</span></li>
+          <li><span>Менеджер</span><span>${source.brief.managerName ? escapeHtml(source.brief.managerName) : "не названо"}</span></li>
         </ul>
       </section>
     </div>`;
@@ -532,9 +601,10 @@ export function renderDealPage(page: PageId, source: DealSource): string {
       ${dealBanner(source)}
       <header class="page-head"><h1>План</h1><p>Ход «${escapeHtml(move.title)}». Что сделать самому, что отдать подрядчику и что записать.</p></header>
       <section class="block"><div class="block-head"><div><h2>Сами</h2></div></div><ul class="check">${self.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
-      <section class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div><ul class="check">${contractor.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
+      <section class="block"><div class="block-head"><div><h2>Подрядчику</h2></div></div>${planCopy("Текст подрядчику", contractor)}</section>
       <section class="block"><div class="block-head"><div><h2>Записать</h2></div></div><ul class="check">${record.map((line) => `<li><span>${escapeHtml(line)}</span></li>`).join("")}</ul></section>
       <section class="block"><div class="block-head"><div><h2>Черновик письма</h2><p class="subhead">Собран из уже названных сумм. Сделку он не обещает.</p></div></div><p class="week-beside">${DRAFT} ${escapeHtml(dealLetterDraft(source))}</p></section>
+      ${usefulnessForm(source.usefulness)}
       <p><a class="btn" href="${appHref("/deal/week")}">К неделе</a></p>
     </div>`;
   }
@@ -546,8 +616,9 @@ export function renderDealPage(page: PageId, source: DealSource): string {
       const spend = week.spendRub === undefined ? "расход не назван" : `расход ${formatRub(week.spendRub)}`;
       const inquiries = week.inquiries === undefined ? "заявки не названы" : `заявки: ${week.inquiries}`;
       const talks = week.talks === undefined ? "разговоры не названы" : `разговоры: ${week.talks}`;
+      const taken = week.taken === undefined ? "до менеджера не названо" : `до менеджера: ${week.taken}`;
       const deals = week.deals === undefined ? "сделки не названы" : `сделки: ${week.deals}`;
-      return `<li><span>Запись ${index + 1}</span><span>${escapeHtml(`${spend}. ${inquiries}. ${talks}. ${deals}.`)} <button type="button" class="btn btn-ghost" data-drop-week="${index}">Убрать эту запись</button></span></li>`;
+      return `<li><span>Запись ${index + 1}</span><span>${escapeHtml(`${spend}. ${inquiries}. ${talks}. ${taken}. ${deals}.`)} <button type="button" class="btn btn-ghost" data-drop-week="${index}">Убрать эту запись</button></span></li>`;
     })
     .join("");
   return `<div class="screen corridor">
@@ -565,6 +636,7 @@ export function renderDealPage(page: PageId, source: DealSource): string {
       <label>Расход за неделю, ₽<input name="spendRub" type="number" min="0" step="1" /></label>
       <label>Заявки за неделю<input name="inquiries" type="number" min="0" step="1" /></label>
       <label>Разговоры менеджера<input name="talks" type="number" min="0" step="1" /></label>
+      <label>Заявка дошла до менеджера<input name="taken" type="number" min="0" step="1" /></label>
       <label>Сделки, если уже были<input name="deals" type="number" min="0" step="1" /></label>
       <button class="btn" type="submit">Записать в бриф</button>
     </form>

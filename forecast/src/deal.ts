@@ -5,6 +5,7 @@ export interface DealWeek {
   spendRub?: number;
   inquiries?: number;
   talks?: number;
+  taken?: number;
   deals?: number;
 }
 
@@ -16,6 +17,7 @@ export interface DealBrief {
   currentInquiries?: number;
   currentDeals?: number;
   testSpendRub?: number;
+  managerName?: string;
   weekCounts?: readonly DealWeek[];
 }
 
@@ -62,10 +64,14 @@ function assertDealBrief(brief: DealBrief): void {
   if (brief.testSpendRub !== undefined && brief.testSpendRub > brief.monthlyBudgetRub) {
     throw new Error("Сумма проверки не больше бюджета");
   }
+  if (brief.managerName !== undefined && !brief.managerName.trim()) {
+    throw new Error("Пустое имя менеджера в бриф не пишется");
+  }
   for (const week of brief.weekCounts ?? []) {
     assertCount(week.spendRub, "spendRub", true);
     assertCount(week.inquiries, "inquiries", true);
     assertCount(week.talks, "talks", true);
+    assertCount(week.taken, "taken", true);
     assertCount(week.deals, "deals", true);
   }
 }
@@ -145,15 +151,22 @@ export interface DealWeekDecision {
 }
 
 function weekHasFact(week: DealWeek): boolean {
-  return week.spendRub !== undefined || week.inquiries !== undefined || week.talks !== undefined || week.deals !== undefined;
+  return (
+    week.spendRub !== undefined ||
+    week.inquiries !== undefined ||
+    week.talks !== undefined ||
+    week.taken !== undefined ||
+    week.deals !== undefined
+  );
 }
 
 function weekFactText(week: DealWeek): string {
   const spend = week.spendRub === undefined ? "расход не назван" : `расход ${formatRub(week.spendRub)}`;
   const inquiries = week.inquiries === undefined ? "заявки не названы" : `заявки: ${week.inquiries}`;
   const talks = week.talks === undefined ? "разговоры не названы" : `разговоры: ${week.talks}`;
+  const taken = week.taken === undefined ? "до менеджера не названо" : `до менеджера: ${week.taken}`;
   const deals = week.deals === undefined ? "сделки не названы" : `сделки: ${week.deals}`;
-  return `За неделю: ${spend}, ${inquiries}, ${talks}, ${deals}.`;
+  return `За неделю: ${spend}, ${inquiries}, ${talks}, ${taken}, ${deals}.`;
 }
 
 export function dealWeekFacts(brief: DealBrief): DealWeekFact[] {
@@ -169,8 +182,12 @@ export function dealWeekReadings(brief: DealBrief): DealWeekReading[] {
       week.talks === undefined
         ? "Разговоры менеджера не названы."
         : `Разговоры менеджера: ${week.talks}. Это факт записи.`;
+    const taken =
+      week.taken === undefined
+        ? "Заявка дошла до менеджера — не названо."
+        : `Заявка дошла до менеджера: ${week.taken}. Сделку из этого числа не считаем.`;
     const deals = week.deals === undefined ? "Сделки не названы." : `Названные сделки: ${week.deals}.`;
-    return [{ text: `${talks} ${deals} Одна неделя циклом сделки не считается. Сделку из расхода не считаем.` }];
+    return [{ text: `${talks} ${taken} ${deals} Одна неделя циклом сделки не считается. Сделку из расхода не считаем.` }];
   });
 }
 

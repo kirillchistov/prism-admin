@@ -976,8 +976,17 @@ function movesScreen(source: ScreenSource): string {
     ${corridorHead("Зачем и какой ход", whyLine(source))}
     ${warning}
     <div class="stack">${cards}</div>
+    <section id="explain" class="block"><div class="block-head"><div><h2>Объяснение</h2><p class="subhead">Откуда взялись цифры. Новых сумм здесь нет.</p></div></div>${corridorExplain(view)}</section>
     <p><a class="btn" href="${appHref("/plan")}">К плану</a></p>
   </div>`;
+}
+
+function corridorExplain(view: ScreenView): string {
+  const intro = view.explained.filter((item) => item.scenarioId === "forecast");
+  const rows = [...intro, ...scenarioItems(view)]
+    .map((item) => `<p>${escapeHtml(item.subject)}. ${escapeHtml(item.text)} ${tag(item.label, item.tag.kind)}</p>`)
+    .join("");
+  return rows;
 }
 
 function ownerContractorPlan(view: ScreenView): string {
@@ -1045,6 +1054,10 @@ function weekScreen(source: ScreenSource): string {
     <section id="sheet" class="block">${weekForm(view)}</section>
     ${weekFactNote(view.forecast)}
     <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с потолком и диапазоном этого хода. Потолок и диапазон она не двигает.</p></div></div>${corridorWeekReading(view)}</section>
+    <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставленный файл станет фактом из Яндекс Метрики. Диапазон звонков от него не меняется.</p></div></div>
+      ${source.exportText ? `<p class="week-beside">${FACT} ${escapeHtml(source.exportText)} ${tag("Источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Файла пока нет.</p>`}
+      <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section>
+    <p><a href="${appHref("/skills")}">Навыки</a></p>
   </div>`;
 }
 

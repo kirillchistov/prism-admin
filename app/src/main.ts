@@ -1,7 +1,8 @@
-import { runBrief, runDealBrief, runMarketBrief, weekRecords, withoutDealWeek, withoutMarketWeek, withoutWeek } from "../../forecast/src/index.ts";
-import type { DealBrief, DealScenarioId, DealWeek, LocalCategory, LocalForecast, MarketBrief, MarketScenarioId, Marketplace, MarketSku, MarketWeek, ScenarioId } from "../../forecast/src/index.ts";
+import { MARKETPLACES, runBrief, runDealBrief, runMarketBrief, weekRecords, withoutDealWeek, withoutMarketWeek, withoutWeek } from "../../forecast/src/index.ts";
+import type { DealBrief, DealScenarioId, DealWeek, LocalCategory, LocalForecast, MarketBrief, MarketOtherPlace, MarketScenarioId, Marketplace, MarketSku, MarketWeek, ScenarioId } from "../../forecast/src/index.ts";
 import { briefFromForm, channelChoices, weekCountFromFields } from "./form.ts";
 import type { BriefFormValues } from "./form.ts";
+import { decodeFunnel, FUNNEL_KEY, scenarioBuiltEvent } from "./funnel.ts";
 import { renderDocument, renderPass } from "./pages.ts";
 import { appHref, isDealPage, isShopPage, pageFromPath } from "./routes.ts";
 import type { NeighborCard, PictureAnswer, ReadyCheck, SituationPicture } from "./session.ts";
@@ -15,6 +16,7 @@ import {
   dealSource,
   decodeDeal,
   decodeMarket,
+  marketExports,
   marketSource,
   sampleDealSource,
   sampleMarketSource,
@@ -304,6 +306,38 @@ function bindCorridor(): void {
   });
 }
 
+function otherPlaceFromForm(form: HTMLFormElement, brief: MarketBrief): MarketOtherPlace | undefined {
+  const marketplace = String(new FormData(form).get("otherMarketplace") ?? "");
+  if (!MARKETPLACES.includes(marketplace as Marketplace) || marketplace === brief.marketplace) {
+    return undefined;
+  }
+  const sku = marketSkuFromForm(form, brief.otherPlace?.sku, "other");
+  if (!sku) {
+    return undefined;
+  }
+  return { marketplace: marketplace as Marketplace, sku };
+}
+
+function markScenarioBuilt(): void {
+  const page = pageFromPath(location.pathname);
+  if (page !== "moves" && page !== "shop-moves" && page !== "deal-moves") {
+    return;
+  }
+  try {
+    const previous = decodeFunnel(localStorage.getItem(FUNNEL_KEY) ?? sessionStorage.getItem(FUNNEL_KEY));
+    const next = scenarioBuiltEvent(Date.now(), previous);
+    localStorage.setItem(FUNNEL_KEY, JSON.stringify(next));
+    sessionStorage.removeItem(FUNNEL_KEY);
+  } catch {
+    try {
+      const previous = decodeFunnel(sessionStorage.getItem(FUNNEL_KEY));
+      sessionStorage.setItem(FUNNEL_KEY, JSON.stringify(scenarioBuiltEvent(Date.now(), previous)));
+    } catch {
+      // The tab can still open the move without the event.
+    }
+  }
+}
+
 function marketSkuFromForm(form: HTMLFormElement, previous?: MarketSku, prefix = ""): MarketSku | undefined {
   const data = new FormData(form);
   const nameField = prefix ? `${prefix}Name` : "skuName";
@@ -402,6 +436,9 @@ function bindSegments(): void {
       if (previous.origin === "brief" && previous.brief.ownSite) {
         brief.ownSite = previous.brief.ownSite;
       }
+      if (previous.origin === "brief" && previous.brief.otherPlace) {
+        brief.otherPlace = previous.brief.otherPlace;
+      }
       const forecast = runMarketBrief(brief);
       writeMarket({
         brief,
@@ -410,6 +447,8 @@ function bindSegments(): void {
         ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
         ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
         ...(previous.origin === "brief" && previous.exportText ? { exportText: previous.exportText } : {}),
+        ...(previous.origin === "brief" && previous.exportTexts ? { exportTexts: previous.exportTexts } : {}),
+        ...(previous.origin === "brief" && previous.usefulness ? { usefulness: previous.usefulness } : {}),
       });
       location.assign(appHref("/shop/now"));
     } catch (caught) {
@@ -439,6 +478,9 @@ function bindSegments(): void {
     const ownSite = marketSkuFromForm(shopNow, source.brief.ownSite, "site");
     if (ownSite) brief.ownSite = ownSite;
     else delete brief.ownSite;
+    const otherPlace = otherPlaceFromForm(shopNow, source.brief);
+    if (otherPlace) brief.otherPlace = otherPlace;
+    else delete brief.otherPlace;
     const forecast = runMarketBrief(brief);
     const picture = marketPictureFromForm(shopNow);
     writeMarket({
@@ -448,6 +490,8 @@ function bindSegments(): void {
       ...(picture ? { picture } : {}),
       ...(source.ready ? { ready: source.ready } : {}),
       ...(source.exportText ? { exportText: source.exportText } : {}),
+      ...(source.exportTexts ? { exportTexts: source.exportTexts } : {}),
+      ...(source.usefulness ? { usefulness: source.usefulness } : {}),
     });
     location.assign(appHref("/shop/moves"));
   });
@@ -473,6 +517,7 @@ function bindSegments(): void {
         if (previous.brief.currentInquiries !== undefined) brief.currentInquiries = previous.brief.currentInquiries;
         if (previous.brief.currentDeals !== undefined) brief.currentDeals = previous.brief.currentDeals;
         if (previous.brief.weekCounts) brief.weekCounts = previous.brief.weekCounts;
+        if (previous.brief.managerName) brief.managerName = previous.brief.managerName;
       }
       const forecast = runDealBrief(brief);
       writeDeal({
@@ -482,6 +527,7 @@ function bindSegments(): void {
         ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
         ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
         ...(previous.origin === "brief" && previous.exportText ? { exportText: previous.exportText } : {}),
+        ...(previous.origin === "brief" && previous.usefulness ? { usefulness: previous.usefulness } : {}),
       });
       location.assign(appHref("/deal/now"));
     } catch (caught) {
@@ -510,6 +556,9 @@ function bindSegments(): void {
     else brief.currentInquiries = currentInquiries;
     if (currentDeals === undefined) delete brief.currentDeals;
     else brief.currentDeals = currentDeals;
+    const managerName = String(data.get("managerName") ?? "").trim();
+    if (managerName) brief.managerName = managerName;
+    else delete brief.managerName;
     const forecast = runDealBrief(brief);
     const picture = dealPictureFromForm(dealNow);
     writeDeal({
@@ -519,6 +568,7 @@ function bindSegments(): void {
       ...(picture ? { picture } : {}),
       ...(source.ready ? { ready: source.ready } : {}),
       ...(source.exportText ? { exportText: source.exportText } : {}),
+      ...(source.usefulness ? { usefulness: source.usefulness } : {}),
     });
     location.assign(appHref("/deal/moves"));
   });
@@ -589,10 +639,12 @@ function bindSegments(): void {
     const spendRub = optionalInt(String(data.get("spendRub") ?? ""));
     const inquiries = optionalInt(String(data.get("inquiries") ?? ""));
     const talks = optionalInt(String(data.get("talks") ?? ""));
+    const taken = optionalInt(String(data.get("taken") ?? ""));
     const deals = optionalInt(String(data.get("deals") ?? ""));
     if (spendRub !== undefined) week.spendRub = spendRub;
     if (inquiries !== undefined) week.inquiries = inquiries;
     if (talks !== undefined) week.talks = talks;
+    if (taken !== undefined) week.taken = taken;
     if (deals !== undefined) week.deals = deals;
     const brief: DealBrief = { ...source.brief, weekCounts: [...(source.brief.weekCounts ?? []), week] };
     runDealBrief(brief);
@@ -855,7 +907,8 @@ function bindShopExport(): void {
         throw new Error("Пустая вставка фактом не становится.");
       }
       const source = readMarket();
-      writeMarket({ ...source, exportText: text });
+      const exportTexts = [...marketExports(source), { text, marketplace: source.brief.marketplace }];
+      writeMarket({ ...source, exportText: text, exportTexts });
       history.replaceState(null, "", `${location.pathname}${location.search}#shop-export`);
       paint();
     } catch (caught) {
@@ -912,7 +965,14 @@ function bindUsefulness(): void {
     if (!score) {
       return;
     }
-    writeSource(kept(readSource(), { usefulness: score }));
+    const page = pageFromPath(location.pathname);
+    if (isShopPage(page)) {
+      writeMarket({ ...readMarket(), usefulness: score });
+    } else if (isDealPage(page)) {
+      writeDeal({ ...readDeal(), usefulness: score });
+    } else {
+      writeSource(kept(readSource(), { usefulness: score }));
+    }
     history.replaceState(null, "", `${location.pathname}${location.search}#useful`);
     paint();
   });
@@ -1148,6 +1208,7 @@ function paint(): void {
     }
   }
   app.innerHTML = renderDocument(location.pathname, readSource(), readMarket(), readDeal());
+  markScenarioBuilt();
   bindDemo();
   bindCorridor();
   bindSegments();

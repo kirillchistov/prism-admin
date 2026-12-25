@@ -11,8 +11,10 @@ export { dealCostToDeal, dealWeekDecision, dealWeekFacts, dealWeekReadings, runD
 export {
   MARKETPLACE_LABELS,
   MARKETPLACES,
+  marketOtherCompare,
   marketProducts,
   marketSiteCompare,
+  marketSkuMove,
   marketWeekDecision,
   marketWeekFacts,
   marketWeekReadings,
@@ -56,6 +58,7 @@ export type {
 export type {
   MarketBrief,
   MarketForecast,
+  MarketOtherPlace,
   MarketScenario,
   MarketScenarioId,
   Marketplace,

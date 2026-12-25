@@ -49,7 +49,7 @@ describe("deal brief", () => {
       testSpendRub: 20_000,
       weekCounts: [{ spendRub: 5_000, inquiries: 3, talks: 2 }],
     };
-    assert.equal(dealWeekFacts(brief)[0]?.text, "За неделю: расход 5 000 ₽, заявки: 3, разговоры: 2, сделки не названы.");
+    assert.equal(dealWeekFacts(brief)[0]?.text, "За неделю: расход 5 000 ₽, заявки: 3, разговоры: 2, до менеджера не названо, сделки не названы.");
     assert.equal(dealWeekReadings(brief)[0]?.text.includes("Одна неделя циклом сделки не считается"), true);
     assert.equal(dealWeekDecision(brief, "test_one_channel")?.text.includes("Проверку продолжаем"), true);
     assert.equal(withoutDealWeek(brief, 0).weekCounts, undefined);
@@ -63,5 +63,18 @@ describe("deal brief", () => {
       true,
     );
     assert.equal(dealCostToDeal({ monthlyBudgetRub: 80_000, horizonWeeks: 8, currentSpendRub: 15_000 }).includes("должны быть названы все три"), true);
+  });
+
+  it("keeps a manager name and a taken-inquiry count as facts without counting a deal from them", () => {
+    const brief = {
+      monthlyBudgetRub: 80_000,
+      horizonWeeks: 8,
+      managerName: "Анна",
+      weekCounts: [{ inquiries: 4, taken: 2 }],
+    };
+    assert.equal(runDealBrief(brief).scenarios[0]?.resultLabel.includes("сделки не названы"), true);
+    assert.equal(dealWeekFacts(brief)[0]?.text.includes("до менеджера: 2"), true);
+    assert.equal(dealWeekReadings(brief)[0]?.text.includes("Сделку из этого числа не считаем"), true);
+    assert.equal(dealWeekFacts({ ...brief, weekCounts: [{ inquiries: 4 }] })[0]?.text.includes("до менеджера не названо"), true);
   });
 });

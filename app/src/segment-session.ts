@@ -1,6 +1,6 @@
 import { runDealBrief, runMarketBrief } from "../../forecast/src/index.ts";
-import type { DealBrief, DealScenarioId, MarketBrief, MarketScenarioId } from "../../forecast/src/index.ts";
-import type { PictureAnswer } from "./session.ts";
+import type { DealBrief, DealScenarioId, MarketBrief, MarketScenarioId, Marketplace } from "../../forecast/src/index.ts";
+import type { PictureAnswer, UsefulnessScore } from "./session.ts";
 
 export const MARKET_SESSION_KEY = "prismb.market";
 export const DEAL_SESSION_KEY = "prismb.deal";
@@ -30,6 +30,11 @@ export interface DealReady {
   inquiryLog?: boolean;
 }
 
+export interface MarketExport {
+  text: string;
+  marketplace: Marketplace;
+}
+
 export interface SavedMarket {
   brief: MarketBrief;
   scenarioId: MarketScenarioId | null;
@@ -38,6 +43,9 @@ export interface SavedMarket {
   ready?: MarketReady;
   /** Owner paste. The remainder does not read it. */
   exportText?: string;
+  /** Pasted cabinet facts. The remainder does not read them. */
+  exportTexts?: readonly MarketExport[];
+  usefulness?: UsefulnessScore;
 }
 
 export interface SavedDeal {
@@ -48,6 +56,7 @@ export interface SavedDeal {
   ready?: DealReady;
   /** Owner paste. Deals are not read from it. */
   exportText?: string;
+  usefulness?: UsefulnessScore;
 }
 
 export interface MarketSource {
@@ -57,6 +66,8 @@ export interface MarketSource {
   picture?: MarketPicture;
   ready?: MarketReady;
   exportText?: string;
+  exportTexts?: readonly MarketExport[];
+  usefulness?: UsefulnessScore;
 }
 
 export interface DealSource {
@@ -66,6 +77,7 @@ export interface DealSource {
   picture?: DealPicture;
   ready?: DealReady;
   exportText?: string;
+  usefulness?: UsefulnessScore;
 }
 
 export const SAMPLE_MARKET_BRIEF: MarketBrief = {
@@ -137,6 +149,31 @@ function marketReadyOf(value: unknown): MarketReady | undefined {
   return Object.keys(ready).length > 0 ? ready : undefined;
 }
 
+function usefulnessOf(value: unknown): UsefulnessScore | undefined {
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 ? value : undefined;
+}
+
+function marketExportsOf(value: unknown, fallbackText: string, marketplace: Marketplace): MarketExport[] {
+  const items: MarketExport[] = [];
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (!item || typeof item !== "object") {
+        continue;
+      }
+      const raw = item as Record<string, unknown>;
+      const text = typeof raw.text === "string" ? raw.text.trim() : "";
+      const place = raw.marketplace === "wildberries" || raw.marketplace === "ozon" || raw.marketplace === "yandex_market" ? raw.marketplace : marketplace;
+      if (text) {
+        items.push({ text, marketplace: place });
+      }
+    }
+  }
+  if (items.length === 0 && fallbackText) {
+    items.push({ text: fallbackText, marketplace });
+  }
+  return items;
+}
+
 function dealReadyOf(value: unknown): DealReady | undefined {
   if (!value || typeof value !== "object") {
     return undefined;
@@ -166,6 +203,8 @@ export function marketSource(saved: SavedMarket): MarketSource {
   if (saved.picture) source.picture = saved.picture;
   if (saved.ready) source.ready = saved.ready;
   if (saved.exportText) source.exportText = saved.exportText;
+  if (saved.exportTexts?.length) source.exportTexts = saved.exportTexts;
+  if (saved.usefulness) source.usefulness = saved.usefulness;
   return source;
 }
 
@@ -178,7 +217,18 @@ export function dealSource(saved: SavedDeal): DealSource {
   if (saved.picture) source.picture = saved.picture;
   if (saved.ready) source.ready = saved.ready;
   if (saved.exportText) source.exportText = saved.exportText;
+  if (saved.usefulness) source.usefulness = saved.usefulness;
   return source;
+}
+
+export function marketExports(source: MarketSource): readonly MarketExport[] {
+  if (source.exportTexts?.length) {
+    return source.exportTexts;
+  }
+  if (source.exportText) {
+    return [{ text: source.exportText, marketplace: source.brief.marketplace }];
+  }
+  return [];
 }
 
 export function decodeMarket(raw: string | null): SavedMarket | null {
@@ -196,13 +246,18 @@ export function decodeMarket(raw: string | null): SavedMarket | null {
     const picture = marketPictureOf(parsed.picture);
     const ready = marketReadyOf(parsed.ready);
     const exportText = typeof parsed.exportText === "string" ? parsed.exportText.trim() : "";
+    const exportTexts = marketExportsOf(parsed.exportTexts, exportText, parsed.brief.marketplace);
+    const latest = exportTexts.at(-1)?.text ?? exportText;
+    const usefulness = usefulnessOf(parsed.usefulness);
     return {
       brief: parsed.brief,
       scenarioId,
       origin: parsed.origin === "sample" ? "sample" : "brief",
       ...(picture ? { picture } : {}),
       ...(ready ? { ready } : {}),
-      ...(exportText ? { exportText } : {}),
+      ...(latest ? { exportText: latest } : {}),
+      ...(exportTexts.length > 0 ? { exportTexts } : {}),
+      ...(usefulness ? { usefulness } : {}),
     };
   } catch {
     return null;
@@ -224,6 +279,7 @@ export function decodeDeal(raw: string | null): SavedDeal | null {
     const picture = dealPictureOf(parsed.picture);
     const ready = dealReadyOf(parsed.ready);
     const exportText = typeof parsed.exportText === "string" ? parsed.exportText.trim() : "";
+    const usefulness = usefulnessOf(parsed.usefulness);
     return {
       brief: parsed.brief,
       scenarioId,
@@ -231,6 +287,7 @@ export function decodeDeal(raw: string | null): SavedDeal | null {
       ...(picture ? { picture } : {}),
       ...(ready ? { ready } : {}),
       ...(exportText ? { exportText } : {}),
+      ...(usefulness ? { usefulness } : {}),
     };
   } catch {
     return null;

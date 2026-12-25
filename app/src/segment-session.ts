@@ -56,6 +56,8 @@ export interface SavedDeal {
   ready?: DealReady;
   /** Owner paste. Deals are not read from it. */
   exportText?: string;
+  /** Pasted CRM facts. Deals are not read from them. */
+  exportTexts?: readonly string[];
   usefulness?: UsefulnessScore;
 }
 
@@ -77,6 +79,7 @@ export interface DealSource {
   picture?: DealPicture;
   ready?: DealReady;
   exportText?: string;
+  exportTexts?: readonly string[];
   usefulness?: UsefulnessScore;
 }
 
@@ -153,6 +156,22 @@ function usefulnessOf(value: unknown): UsefulnessScore | undefined {
   return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 ? value : undefined;
 }
 
+function textsOf(value: unknown, fallback: string): string[] {
+  const items: string[] = [];
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const text = typeof item === "string" ? item.trim() : "";
+      if (text) {
+        items.push(text);
+      }
+    }
+  }
+  if (items.length === 0 && fallback) {
+    items.push(fallback);
+  }
+  return items;
+}
+
 function marketExportsOf(value: unknown, fallbackText: string, marketplace: Marketplace): MarketExport[] {
   const items: MarketExport[] = [];
   if (Array.isArray(value)) {
@@ -216,7 +235,10 @@ export function dealSource(saved: SavedDeal): DealSource {
   };
   if (saved.picture) source.picture = saved.picture;
   if (saved.ready) source.ready = saved.ready;
-  if (saved.exportText) source.exportText = saved.exportText;
+  const exportTexts = textsOf(saved.exportTexts, saved.exportText?.trim() ?? "");
+  const exportText = exportTexts.at(-1);
+  if (exportText) source.exportText = exportText;
+  if (exportTexts.length > 0) source.exportTexts = exportTexts;
   if (saved.usefulness) source.usefulness = saved.usefulness;
   return source;
 }
@@ -227,6 +249,16 @@ export function marketExports(source: MarketSource): readonly MarketExport[] {
   }
   if (source.exportText) {
     return [{ text: source.exportText, marketplace: source.brief.marketplace }];
+  }
+  return [];
+}
+
+export function dealExports(source: DealSource): readonly string[] {
+  if (source.exportTexts?.length) {
+    return source.exportTexts;
+  }
+  if (source.exportText) {
+    return [source.exportText];
   }
   return [];
 }
@@ -279,6 +311,8 @@ export function decodeDeal(raw: string | null): SavedDeal | null {
     const picture = dealPictureOf(parsed.picture);
     const ready = dealReadyOf(parsed.ready);
     const exportText = typeof parsed.exportText === "string" ? parsed.exportText.trim() : "";
+    const exportTexts = textsOf(parsed.exportTexts, exportText);
+    const latest = exportTexts.at(-1) ?? exportText;
     const usefulness = usefulnessOf(parsed.usefulness);
     return {
       brief: parsed.brief,
@@ -286,7 +320,8 @@ export function decodeDeal(raw: string | null): SavedDeal | null {
       origin: parsed.origin === "sample" ? "sample" : "brief",
       ...(picture ? { picture } : {}),
       ...(ready ? { ready } : {}),
-      ...(exportText ? { exportText } : {}),
+      ...(latest ? { exportText: latest } : {}),
+      ...(exportTexts.length > 0 ? { exportTexts } : {}),
       ...(usefulness ? { usefulness } : {}),
     };
   } catch {

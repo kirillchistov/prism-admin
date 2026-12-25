@@ -8,7 +8,7 @@ import { appHref, isDealPage, isShopPage, pageFromPath } from "./routes.ts";
 import type { NeighborCard, PictureAnswer, ReadyCheck, SituationPicture } from "./session.ts";
 import { renderForecast, renderMeasure, renderPlan } from "./render.ts";
 import { demoClientById } from "./demos.ts";
-import { briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
+import { briefExports, briefSource, decodeSession, encodeSession, sampleSource, SESSION_KEY } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
 import {
   DEAL_SESSION_KEY,
@@ -16,6 +16,7 @@ import {
   dealSource,
   decodeDeal,
   decodeMarket,
+  dealExports,
   marketExports,
   marketSource,
   sampleDealSource,
@@ -146,6 +147,7 @@ function kept(
     scenarioId?: ScreenSource["scenarioId"];
     origin?: ScreenSource["origin"];
     exportText?: string | null;
+    exportTexts?: ScreenSource["exportTexts"] | null;
     usefulness?: ScreenSource["usefulness"];
     siteUrl?: string | null;
     picture?: ScreenSource["picture"] | null;
@@ -153,7 +155,12 @@ function kept(
     neighbors?: ScreenSource["neighbors"] | null;
   },
 ): Parameters<typeof encodeSession>[0] {
-  const exportText = patch.exportText === undefined ? source.exportText : patch.exportText ?? undefined;
+  const exportTexts =
+    patch.exportTexts === undefined ? source.exportTexts : patch.exportTexts && patch.exportTexts.length > 0 ? patch.exportTexts : undefined;
+  const exportText =
+    patch.exportText === undefined
+      ? exportTexts?.at(-1) ?? source.exportText
+      : patch.exportText ?? exportTexts?.at(-1);
   const usefulness = patch.usefulness === undefined ? source.usefulness : patch.usefulness;
   const siteUrl = patch.siteUrl === undefined ? source.siteUrl : patch.siteUrl ?? undefined;
   const picture = patch.picture === undefined ? source.picture : patch.picture ?? undefined;
@@ -164,6 +171,7 @@ function kept(
     scenarioId: patch.scenarioId === undefined ? source.scenarioId : patch.scenarioId,
     origin: patch.origin ?? source.origin,
     ...(exportText ? { exportText } : {}),
+    ...(exportTexts?.length ? { exportTexts } : {}),
     ...(usefulness ? { usefulness } : {}),
     ...(siteUrl ? { siteUrl } : {}),
     ...(picture ? { picture } : {}),
@@ -527,6 +535,7 @@ function bindSegments(): void {
         ...(previous.origin === "brief" && previous.picture ? { picture: previous.picture } : {}),
         ...(previous.origin === "brief" && previous.ready ? { ready: previous.ready } : {}),
         ...(previous.origin === "brief" && previous.exportText ? { exportText: previous.exportText } : {}),
+        ...(previous.origin === "brief" && previous.exportTexts ? { exportTexts: previous.exportTexts } : {}),
         ...(previous.origin === "brief" && previous.usefulness ? { usefulness: previous.usefulness } : {}),
       });
       location.assign(appHref("/deal/now"));
@@ -568,6 +577,7 @@ function bindSegments(): void {
       ...(picture ? { picture } : {}),
       ...(source.ready ? { ready: source.ready } : {}),
       ...(source.exportText ? { exportText: source.exportText } : {}),
+      ...(source.exportTexts ? { exportTexts: source.exportTexts } : {}),
       ...(source.usefulness ? { usefulness: source.usefulness } : {}),
     });
     location.assign(appHref("/deal/moves"));
@@ -792,6 +802,51 @@ function bindCopy(root: ParentNode): void {
   });
 }
 
+function withoutIndex<T>(items: readonly T[], index: number): T[] {
+  return items.filter((_, itemIndex) => itemIndex !== index);
+}
+
+function bindDropExport(root: ParentNode): void {
+  root.querySelectorAll<HTMLButtonElement>("[data-drop-export]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const exportIndex = Number(button.dataset.dropExport);
+      const page = pageFromPath(location.pathname);
+      if (page === "shop-now") {
+        const source = readMarket();
+        const exportTexts = withoutIndex(marketExports(source), exportIndex);
+        const latest = exportTexts.at(-1);
+        writeMarket({
+          ...source,
+          origin: "brief",
+          exportText: latest?.text,
+          exportTexts: exportTexts.length > 0 ? exportTexts : undefined,
+        });
+        history.replaceState(null, "", `${location.pathname}${location.search}#shop-export`);
+        paint();
+        return;
+      }
+      if (page === "deal-now") {
+        const source = readDeal();
+        const exportTexts = withoutIndex(dealExports(source), exportIndex);
+        writeDeal({
+          ...source,
+          origin: "brief",
+          exportText: exportTexts.at(-1),
+          exportTexts: exportTexts.length > 0 ? exportTexts : undefined,
+        });
+        history.replaceState(null, "", `${location.pathname}${location.search}#deal-export`);
+        paint();
+        return;
+      }
+      const source = readSource();
+      const exportTexts = withoutIndex(briefExports(source), exportIndex);
+      writeSource(kept(source, { exportText: exportTexts.at(-1) ?? null, exportTexts: exportTexts.length > 0 ? exportTexts : null }));
+      history.replaceState(null, "", `${location.pathname}${location.search}#export`);
+      paint();
+    });
+  });
+}
+
 function bindDrop(root: ParentNode): void {
   root.querySelectorAll<HTMLButtonElement>("[data-drop-week]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -879,7 +934,8 @@ function bindDealExport(): void {
         throw new Error("Пустая вставка фактом не становится.");
       }
       const source = readDeal();
-      writeDeal({ ...source, exportText: text });
+      const exportTexts = [...dealExports(source), text];
+      writeDeal({ ...source, exportText: text, exportTexts });
       history.replaceState(null, "", `${location.pathname}${location.search}#deal-export`);
       paint();
     } catch (caught) {
@@ -935,7 +991,9 @@ function bindExport(): void {
       if (!text) {
         throw new Error("Пустая вставка фактом не становится.");
       }
-      writeSource(kept(readSource(), { exportText: text }));
+      const source = readSource();
+      const exportTexts = [...briefExports(source), text];
+      writeSource(kept(source, { exportText: text, exportTexts }));
       history.replaceState(null, "", `${location.pathname}${location.search}#export`);
       paint();
     } catch (caught) {
@@ -1207,7 +1265,7 @@ function paint(): void {
       history.replaceState(null, "", `${location.pathname}${location.hash}`);
     }
   }
-  app.innerHTML = renderDocument(location.pathname, readSource(), readMarket(), readDeal());
+  app.innerHTML = renderDocument(location.pathname, readSource(), readMarket(), readDeal(), location.search);
   markScenarioBuilt();
   bindDemo();
   bindCorridor();
@@ -1215,6 +1273,7 @@ function paint(): void {
   bindChoices(document);
   bindCopy(document);
   bindDrop(document);
+  bindDropExport(document);
   bindWeek();
   bindExport();
   bindShopExport();

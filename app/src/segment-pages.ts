@@ -21,7 +21,7 @@ import type { DealScenario, DealScenarioId, MarketScenario, MarketScenarioId, Ma
 import { pictureLabel } from "./corridor.ts";
 import { appHref } from "./routes.ts";
 import type { PageId } from "./routes.ts";
-import { marketExports } from "./segment-session.ts";
+import { dealExports, marketExports } from "./segment-session.ts";
 import type { DealSource, MarketSource } from "./segment-session.ts";
 import type { PictureAnswer, UsefulnessScore } from "./session.ts";
 
@@ -286,13 +286,29 @@ function extraSkuMoves(source: MarketSource): string {
     .join("");
 }
 
+function dealExportHistory(source: DealSource): string {
+  const items = dealExports(source);
+  if (items.length === 0) {
+    return `<p class="subhead">Файла пока нет.</p>`;
+  }
+  return items
+    .map(
+      (text, index) =>
+        `<p class="week-beside">${FACT} ${escapeHtml(text)} ${tag("Источник · CRM или таблица", "fact")} <button type="button" class="btn btn-ghost" data-drop-export="${index}">Убрать эту вставку</button></p>`,
+    )
+    .join("");
+}
+
 function shopExportHistory(source: MarketSource): string {
   const items = marketExports(source);
   if (items.length === 0) {
     return `<p class="subhead">Файла пока нет.</p>`;
   }
   return items
-    .map((item) => `<p class="week-beside">${FACT} ${escapeHtml(item.text)} ${tag(`Источник · ${MARKETPLACE_LABELS[item.marketplace]}`, "fact")}</p>`)
+    .map(
+      (item, index) =>
+        `<p class="week-beside">${FACT} ${escapeHtml(item.text)} ${tag(`Источник · ${MARKETPLACE_LABELS[item.marketplace]}`, "fact")} <button type="button" class="btn btn-ghost" data-drop-export="${index}">Убрать эту вставку</button></p>`,
+    )
     .join("");
 }
 
@@ -520,6 +536,7 @@ export function renderShopPage(page: PageId, source: MarketSource): string {
     </form>
     ${weeks ? `<section class="block"><div class="block-head"><div><h2>Записи</h2></div></div><ul class="check">${weeks}</ul></section>` : ""}
     <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с названным продвижением и остатком. Остаток она не двигает.</p></div></div>${shopWeekReading(source)}</section>
+    <p><a href="${appHref("/skills")}?from=shop">Навыки</a></p>
   </div>`;
 }
 
@@ -559,11 +576,7 @@ export function renderDealPage(page: PageId, source: DealSource): string {
         <button class="btn" type="submit">Дальше</button>
       </form>
       <section id="deal-export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Текст или CSV остаётся фактом CRM или таблицы. Сделки из файла не считаются.</p></div></div>
-        ${
-          source.exportText
-            ? `<p class="week-beside">${FACT} ${escapeHtml(source.exportText)} ${tag("Источник · CRM или таблица", "fact")}</p>`
-            : `<p class="subhead">Файла пока нет.</p>`
-        }
+        ${dealExportHistory(source)}
         <form id="deal-export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="deal-export-error"></p><button class="btn" type="submit">Записать факт</button></form>
       </section>
       <section class="block"><div class="block-head"><div><h2>Сейчас</h2></div></div>
@@ -642,5 +655,6 @@ export function renderDealPage(page: PageId, source: DealSource): string {
     </form>
     ${weeks ? `<section class="block"><div class="block-head"><div><h2>Записи</h2></div></div><ul class="check">${weeks}</ul></section>` : ""}
     <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с названными заявками и разговорами. Сделку из расхода она не считает.</p></div></div>${dealWeekReading(source)}</section>
+    <p><a href="${appHref("/skills")}?from=deal">Навыки</a></p>
   </div>`;
 }

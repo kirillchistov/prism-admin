@@ -7,12 +7,13 @@ import { APP_ROUTES, appHref, isCorridorPage, isDealPage, isOwnerPage, isShopPag
 import { renderDealPage, renderShopPage } from "./segment-pages.ts";
 import { sampleDealSource, sampleMarketSource } from "./segment-session.ts";
 import type { DealSource, MarketSource } from "./segment-session.ts";
-import { skillsByStatus } from "./skills.ts";
+import { skillLinks, skillsByStatus, skillsFromSearch } from "./skills.ts";
+import type { SkillsFrom } from "./skills.ts";
 import type { PageId } from "./routes.ts";
 import type { NeighborCard, PictureAnswer } from "./session.ts";
 import { DEMO_CLIENTS, demoClient } from "./demos.ts";
 import type { DemoClient } from "./demos.ts";
-import { sampleSource } from "./session.ts";
+import { briefExports, sampleSource } from "./session.ts";
 import type { ScreenSource } from "./session.ts";
 
 function escapeHtml(value: string): string {
@@ -70,13 +71,14 @@ function banner(source: ScreenSource): string {
   if (source.origin === "brief") {
     return `<p class="banner">Ваш бриф: ${escapeHtml(label)}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${forget}</p>`;
   }
-  const reset = source.scenarioId !== "test_one_channel" || weekRecords(source.brief).length > 0 || source.exportText ? ` ${forget}` : "";
+  const pasted = briefExports(source).length > 0;
+  const reset = source.scenarioId !== "test_one_channel" || weekRecords(source.brief).length > 0 || pasted ? ` ${forget}` : "";
   if (source.brief.category === "optics" && source.brief.monthlyBudgetRub === 100_000 && source.brief.horizonWeeks === 8) {
     const extra =
-      weekRecords(source.brief).length > 0 ? " Есть запись за неделю." : source.exportText ? " Есть сохранённая выгрузка." : "";
+      weekRecords(source.brief).length > 0 ? " Есть запись за неделю." : pasted ? " Есть сохранённая выгрузка." : "";
     return `<p class="banner">Бриф: Салон оптики, бюджет до 100 000 ₽ в месяц, план на 8 недель. Цель - целевые лиды (звонки), CPL до 1 500 ₽. Интеграции сквозной аналитики пока нет.${extra} ${EXAMPLE}${reset}</p>`;
   }
-  const note = weekRecords(source.brief).length > 0 ? "Есть запись за неделю." : source.exportText ? "Есть сохранённая выгрузка." : "Своих цифр пока нет.";
+  const note = weekRecords(source.brief).length > 0 ? "Есть запись за неделю." : pasted ? "Есть сохранённая выгрузка." : "Своих цифр пока нет.";
   return `<p class="banner">Пример: ${escapeHtml(label.toLowerCase())}, ${escapeHtml(money)} в месяц, ${source.brief.horizonWeeks} недель. ${note} ${EXAMPLE}${reset}</p>`;
 }
 
@@ -504,6 +506,21 @@ function leads(view: ScreenView): string {
     <section class="block"><div class="block-head"><div><h2>Записи</h2><p class="subhead">Ваши звонки за неделю рядом с диапазоном.</p></div></div>${readingBlock(view, "calls")}</section></div>`;
 }
 
+function metrikaExportHistory(source: ScreenSource, drop = true): string {
+  const items = briefExports(source);
+  if (items.length === 0) {
+    return `<p class="subhead">Файла пока нет.</p>`;
+  }
+  return items
+    .map((text, index) => {
+      const dropButton = drop
+        ? ` <button type="button" class="btn btn-ghost" data-drop-export="${index}">Убрать эту вставку</button>`
+        : "";
+      return `<p class="week-beside">${FACT} ${escapeHtml(text)} ${tag("Источник · Яндекс Метрика", "fact")}${dropButton}</p>`;
+    })
+    .join("");
+}
+
 function traffic(view: ScreenView): string {
   const label = CATEGORY_LABELS[view.source.brief.category];
   const rows = channelsFor(view.source.brief.category)
@@ -519,14 +536,14 @@ function traffic(view: ScreenView): string {
     <section class="block"><div class="block-head"><div><h2>Каналы</h2><p class="subhead">Сценарий «${escapeHtml(view.scenario.title)}» отмечает открытый канал.</p></div></div>
     <table class="sheet"><thead><tr><th>Канал</th><th>Порог</th><th>В сценарии</th></tr></thead><tbody>${rows}</tbody></table></section>
     <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставленный файл станет фактом из Яндекс Метрики. Диапазон звонков от него не меняется.</p></div></div>
-      ${view.source.exportText ? `<p class="week-beside">${FACT} ${escapeHtml(view.source.exportText)} ${tag("Источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Файла пока нет.</p>`}
+      ${metrikaExportHistory(view.source)}
       <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section>
     ${cabinetRead(view)}</div>`;
 }
 
 function cabinetRead(view: ScreenView): string {
-  const fact = view.source.exportText
-    ? `<p class="week-beside">${FACT} ${escapeHtml(view.source.exportText)} ${tag("Источник · Яндекс Метрика", "fact")}</p><p class="subhead">Тот же файл, что в блоке выше.</p>`
+  const fact = briefExports(view.source).length > 0
+    ? `${metrikaExportHistory(view.source, false)}<p class="subhead">Тот же файл, что в блоке выше.</p>`
     : `<p class="subhead">Сначала вставьте файл в блок выше.</p>`;
   return `<section id="read" class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Яндекс Метрика, только чтение.</p></div></div>
     ${fact}
@@ -661,30 +678,45 @@ function competitors(view: ScreenView): string {
     ${reviewForm(view)}</div>`;
 }
 
-function skillList(status: "ready" | "next" | "draft"): string {
+function skillList(status: "ready" | "next" | "draft", from: SkillsFrom): string {
   return skillsByStatus(status)
     .map((skill) => {
-      const links =
-        skill.links.length === 0
+      const links = skillLinks(skill, from);
+      const row =
+        links.length === 0
           ? ""
-          : `<p class="skill-links">${skill.links
+          : `<p class="skill-links">${links
               .map((link) => `<a href="${appHref(link.path)}${link.hash ? `#${link.hash}` : ""}">${escapeHtml(link.label)}</a>`)
               .join("")}</p>`;
-      return `<li data-skill="${escapeHtml(skill.id)}" data-status="${skill.status}"><p><strong>${escapeHtml(skill.title)}</strong></p><p class="subhead">${escapeHtml(skill.note)}</p>${links}</li>`;
+      return `<li data-skill="${escapeHtml(skill.id)}" data-status="${skill.status}"><p><strong>${escapeHtml(skill.title)}</strong></p><p class="subhead">${escapeHtml(skill.note)}</p>${row}</li>`;
     })
     .join("");
 }
 
-function skills(view: ScreenView): string {
-  const next = skillList("next");
+function skills(view: ScreenView, from: SkillsFrom): string {
+  const next = skillList("next", from);
   const later = next
     ? `<section class="block"><div class="block-head"><div><h2>Дальше</h2><p class="subhead">Имена следующей волны.</p></div></div><ul class="skill-list">${next}</ul></section>`
     : "";
-  return `<div class="screen">${banner(view.source)}
-    ${screenHead("Навыки", "Навык открывает экран, где расчёт уже есть.", "hint-skills", "Навык берёт тот же бриф. Нового вопроса, новой суммы и нового диапазона здесь нет.")}
-    <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Открывают готовый экран.</p></div></div><ul class="skill-list">${skillList("ready")}</ul></section>
-    <section class="block"><div class="block-head"><div><h2>Черновики</h2><p class="subhead">Помечены как черновик. Диапазон звонков они не заменяют.</p></div></div><ul class="skill-list">${skillList("draft")}</ul></section>
-    ${later}</div>`;
+  const back =
+    from === "corridor"
+      ? `<p><a href="${appHref("/week")}">К неделе</a></p>`
+      : from === "shop"
+        ? `<p><a href="${appHref("/shop/week")}">К неделе</a></p>`
+        : from === "deal"
+          ? `<p><a href="${appHref("/deal/week")}">К неделе</a></p>`
+          : "";
+  const head =
+    from === "razbor"
+      ? `${banner(view.source)}${screenHead("Навыки", "Навык открывает экран, где расчёт уже есть.", "hint-skills", "Навык берёт тот же бриф. Нового вопроса, новой суммы и нового диапазона здесь нет.")}`
+      : `<header class="page-head"><h1>Навыки</h1><p>Навык открывает экран, где расчёт уже есть. Нового вопроса, новой суммы и нового диапазона здесь нет.</p></header>`;
+  const klass = from === "razbor" ? "screen" : "screen corridor";
+  return `<div class="${klass}">
+    ${head}
+    <section class="block"><div class="block-head"><div><h2>Сейчас</h2><p class="subhead">Открывают готовый экран.</p></div></div><ul class="skill-list">${skillList("ready", from)}</ul></section>
+    <section class="block"><div class="block-head"><div><h2>Черновики</h2><p class="subhead">Помечены как черновик. Диапазон звонков они не заменяют.</p></div></div><ul class="skill-list">${skillList("draft", from)}</ul></section>
+    ${later}
+    ${back}</div>`;
 }
 
 function planTask(view: ScreenView): string {
@@ -1055,13 +1087,13 @@ function weekScreen(source: ScreenSource): string {
     ${weekFactNote(view.forecast)}
     <section class="block"><div class="block-head"><div><h2>Чтение</h2><p class="subhead">Запись рядом с потолком и диапазоном этого хода. Потолок и диапазон она не двигает.</p></div></div>${corridorWeekReading(view)}</section>
     <section id="export" class="block"><div class="block-head"><div><h2>Выгрузка</h2><p class="subhead">Вставленный файл станет фактом из Яндекс Метрики. Диапазон звонков от него не меняется.</p></div></div>
-      ${source.exportText ? `<p class="week-beside">${FACT} ${escapeHtml(source.exportText)} ${tag("Источник · Яндекс Метрика", "fact")}</p>` : `<p class="subhead">Файла пока нет.</p>`}
+      ${metrikaExportHistory(source)}
       <form id="export-paste" class="review-form"><label>Текст или CSV<textarea name="exportText" rows="4"></textarea></label><p id="export-error"></p><button class="btn" type="submit">Записать факт</button></form></section>
-    <p><a href="${appHref("/skills")}">Навыки</a></p>
+    <p><a href="${appHref("/skills")}?from=corridor">Навыки</a></p>
   </div>`;
 }
 
-function pageBody(page: PageId, source: ScreenSource, market: MarketSource, deal: DealSource): string {
+function pageBody(page: PageId, source: ScreenSource, market: MarketSource, deal: DealSource, from: SkillsFrom): string {
   if (isShopPage(page)) {
     return renderShopPage(page, market);
   }
@@ -1101,7 +1133,7 @@ function pageBody(page: PageId, source: ScreenSource, market: MarketSource, deal
     case "content":
       return content(view as ScreenView);
     case "skills":
-      return skills(view as ScreenView);
+      return skills(view as ScreenView, from);
     case "clients":
       return clients(view as ScreenView);
     case "profile":
@@ -1130,13 +1162,15 @@ export function renderDocument(
   source: ScreenSource = sampleSource(),
   market: MarketSource = sampleMarketSource(),
   deal: DealSource = sampleDealSource(),
+  search = "",
 ): string {
   const page = pageFromPath(pathname);
-  const body = pageBody(page, source, market, deal);
+  const from = skillsFromSearch(search);
+  const body = pageBody(page, source, market, deal, from);
   if (page === "landing") {
     return body;
   }
-  if (isOwnerPage(page) || isCorridorPage(page)) {
+  if (isOwnerPage(page) || isCorridorPage(page) || (page === "skills" && from !== "razbor")) {
     return `<div class="corridor-shell"><header class="corridor-top">${brand()}<a href="${appHref("/dashboard")}">Разбор</a></header><main class="content">${body}</main></div>`;
   }
   return `<div class="shell">${sidebar(page)}<main class="content">${body}</main></div>`;

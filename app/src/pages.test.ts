@@ -5,7 +5,7 @@ import { DEMO_CLIENTS } from "./demos.ts";
 import { renderDocument } from "./pages.ts";
 import { APP_ROUTES } from "./routes.ts";
 import { briefSource, decodeSession, encodeSession } from "./session.ts";
-import { decodeMarket } from "./segment-session.ts";
+import { decodeDeal, decodeMarket } from "./segment-session.ts";
 
 const paths = ["/", ...APP_ROUTES.map((route) => route.path)];
 
@@ -368,6 +368,19 @@ describe("landing and demo shell", () => {
     assert.equal(skillBlock(html, "social-local").includes('href="/content#post"'), true);
     assert.equal(skillBlock(html, "card-profile").includes('href="/content#place"'), true);
     assert.equal(html.includes("Посчитать"), false);
+    const corridorSkills = renderDocument("/skills", undefined, undefined, undefined, "?from=corridor");
+    assert.equal(corridorSkills.includes("corridor-shell"), true);
+    assert.equal(corridorSkills.includes('href="/moves"'), true);
+    assert.equal(corridorSkills.includes('href="/plan"'), true);
+    assert.equal(corridorSkills.includes('href="/week#export"'), true);
+    assert.equal(corridorSkills.includes('href="/advisor"'), false);
+    assert.equal(corridorSkills.includes("10 000"), false);
+    const shopSkills = renderDocument("/skills", undefined, undefined, undefined, "?from=shop");
+    assert.equal(shopSkills.includes("corridor-shell"), true);
+    assert.equal(shopSkills.includes('href="/shop/week"'), true);
+    const dealSkills = renderDocument("/skills", undefined, undefined, undefined, "?from=deal");
+    assert.equal(dealSkills.includes("corridor-shell"), true);
+    assert.equal(dealSkills.includes('href="/deal/week"'), true);
   });
 
   it("shows the kernel explanation for the chosen scenario and leaves a model call out", () => {
@@ -413,6 +426,16 @@ describe("landing and demo shell", () => {
     );
     assert.equal(saved?.exportText, "визиты,12");
     assert.equal(decodeSession(encodeSession({ brief: saved!.brief, scenarioId: "test_one_channel", exportText: "   " }))?.exportText, undefined);
+    assert.equal(
+      decodeSession(
+        encodeSession({
+          brief: saved!.brief,
+          scenarioId: "test_one_channel",
+          exportTexts: ["визиты,12", "визиты,8"],
+        }),
+      )?.exportTexts?.length,
+      2,
+    );
     const source = briefSource(saved!);
     const traffic = renderDocument("/analytics", source);
     assert.equal(traffic.includes("визиты,12"), true);
@@ -847,6 +870,7 @@ describe("landing and demo shell", () => {
     assert.equal(shopPlan.includes("Черновик"), true);
     assert.equal(shopPlan.includes("Описание, фото и чужие цены черновик не дописывает"), true);
     const shopWeek = renderDocument("/shop/week");
+    assert.equal(shopWeek.includes('href="/skills?from=shop"'), true);
     assert.equal(shopWeek.includes("Заказы, комиссия и продвижение за неделю пока не записаны"), true);
     const recordedShopWeek = renderDocument("/shop/week", undefined, {
       brief: {
@@ -898,10 +922,33 @@ describe("landing and demo shell", () => {
     assert.equal(dealNow.includes("не названо"), true);
     assert.equal(dealNow.includes('id="deal-export-paste"'), true);
     assert.equal(dealNow.includes("Стоимость до сделки не считаем"), true);
+    const pastedDeal = renderDocument("/deal/now", undefined, undefined, {
+      brief: { monthlyBudgetRub: 80_000, horizonWeeks: 8 },
+      scenarioId: "test_one_channel",
+      origin: "brief",
+      exportTexts: ["заявки,4", "заявки,2"],
+    });
+    assert.equal(pastedDeal.includes("заявки,4"), true);
+    assert.equal(pastedDeal.includes("заявки,2"), true);
+    assert.equal((pastedDeal.match(/Источник · CRM или таблица/g) ?? []).length, 2);
+    assert.equal(pastedDeal.includes("data-drop-export"), true);
+    assert.equal(pastedDeal.includes("Сделки из файла не считаются"), true);
+    assert.equal(decodeDeal(JSON.stringify({ brief: { monthlyBudgetRub: 80_000, horizonWeeks: 8 }, scenarioId: "test_one_channel", exportText: "  заявки,4  " }))?.exportText, "заявки,4");
+    assert.equal(
+      decodeDeal(
+        JSON.stringify({
+          brief: { monthlyBudgetRub: 80_000, horizonWeeks: 8 },
+          scenarioId: "test_one_channel",
+          exportTexts: ["заявки,4", "заявки,2"],
+        }),
+      )?.exportTexts?.length,
+      2,
+    );
     const dealPlan = renderDocument("/deal/plan");
     assert.equal(dealPlan.includes("Черновик"), true);
     assert.equal(dealPlan.includes("Текст объявления и обещание сделки черновик не дописывает"), true);
     const dealWeek = renderDocument("/deal/week");
+    assert.equal(dealWeek.includes('href="/skills?from=deal"'), true);
     assert.equal(dealWeek.includes("Расход, заявки и разговоры за неделю пока не записаны"), true);
     const recordedDealWeek = renderDocument("/deal/week", undefined, undefined, {
       brief: {
@@ -951,7 +998,7 @@ describe("landing and demo shell", () => {
     const corridorWeek = renderDocument("/week");
     assert.equal(corridorWeek.includes('id="export-paste"'), true);
     assert.equal(corridorWeek.includes("Яндекс Метрик"), true);
-    assert.equal(corridorWeek.includes('href="/skills"'), true);
+    assert.equal(corridorWeek.includes('href="/skills?from=corridor"'), true);
     const pastedWeek = renderDocument(
       "/week",
       briefSource({
@@ -963,6 +1010,19 @@ describe("landing and demo shell", () => {
     );
     assert.equal(pastedWeek.includes("визиты,12"), true);
     assert.equal(pastedWeek.includes("Источник · Яндекс Метрика"), true);
+    const pastedHistory = renderDocument(
+      "/week",
+      briefSource({
+        brief: { category: "optics", monthlyBudgetRub: 100_000, horizonWeeks: 8 },
+        scenarioId: "test_one_channel",
+        origin: "brief",
+        exportTexts: ["визиты,12", "визиты,8"],
+      }),
+    );
+    assert.equal(pastedHistory.includes("визиты,12"), true);
+    assert.equal(pastedHistory.includes("визиты,8"), true);
+    assert.equal((pastedHistory.match(/Источник · Яндекс Метрика/g) ?? []).length, 2);
+    assert.equal(pastedHistory.includes("data-drop-export"), true);
     assert.match(
       renderDocument(
         "/moves",
@@ -1018,6 +1078,7 @@ describe("landing and demo shell", () => {
     assert.equal(shopNowOther.includes("заказы,12"), true);
     assert.equal(shopNowOther.includes("заказы,4"), true);
     assert.equal(shopNowOther.includes("Источник · Ozon"), true);
+    assert.equal(shopNowOther.includes("data-drop-export"), true);
     const shopPlanMore = renderDocument("/shop/plan", undefined, {
       brief: {
         marketplace: "wildberries",

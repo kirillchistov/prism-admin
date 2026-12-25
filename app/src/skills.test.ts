@@ -38,8 +38,12 @@ describe("skill catalog", () => {
     );
     for (const skill of ready) {
       assert.equal(skill.links.length > 0, true, skill.id);
+      assert.equal(skill.corridorLinks.length > 0, true, skill.id);
       for (const link of skill.links) {
         assert.equal(SCREENS.has(link.path), true, link.path);
+      }
+      for (const link of skill.corridorLinks) {
+        assert.equal(["/start", "/now", "/moves", "/plan", "/week"].includes(link.path), true, link.path);
       }
     }
   });
@@ -56,6 +60,7 @@ describe("skill catalog", () => {
     );
     for (const skill of drafts) {
       assert.equal(skill.links.length, 1, skill.id);
+      assert.equal(skill.corridorLinks[0]?.path, "/plan");
       assert.equal(/ROMI/i.test(skill.title + skill.note), false);
     }
   });

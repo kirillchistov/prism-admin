@@ -34,6 +34,8 @@ export interface SavedBrief {
   origin?: "sample" | "brief";
   /** Owner paste. The forecast does not read it. */
   exportText?: string;
+  /** Pasted Metrika facts. The forecast does not read them. */
+  exportTexts?: readonly string[];
   /** Owner's score after the plan. The forecast does not read it. */
   usefulness?: UsefulnessScore;
   /** Site or card address. Stored, not fetched. */
@@ -51,11 +53,38 @@ export interface ScreenSource {
   scenarioId: ScenarioId | null;
   origin: "sample" | "brief";
   exportText?: string;
+  exportTexts?: readonly string[];
   usefulness?: UsefulnessScore;
   siteUrl?: string;
   picture?: SituationPicture;
   ready?: ReadyCheck;
   neighbors?: NeighborCard[];
+}
+
+function textsOf(value: unknown, fallback: string): string[] {
+  const items: string[] = [];
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const text = typeof item === "string" ? item.trim() : "";
+      if (text) {
+        items.push(text);
+      }
+    }
+  }
+  if (items.length === 0 && fallback) {
+    items.push(fallback);
+  }
+  return items;
+}
+
+export function briefExports(source: ScreenSource): readonly string[] {
+  if (source.exportTexts?.length) {
+    return source.exportTexts;
+  }
+  if (source.exportText) {
+    return [source.exportText];
+  }
+  return [];
 }
 
 function usefulnessOf(value: unknown): UsefulnessScore | undefined {
@@ -145,9 +174,13 @@ export function briefSource(saved: SavedBrief): ScreenSource {
     scenarioId: saved.scenarioId,
     origin: saved.origin === "sample" ? "sample" : "brief",
   };
-  const exportText = saved.exportText?.trim();
+  const exportTexts = textsOf(saved.exportTexts, saved.exportText?.trim() ?? "");
+  const exportText = exportTexts.at(-1);
   if (exportText) {
     source.exportText = exportText;
+  }
+  if (exportTexts.length > 0) {
+    source.exportTexts = exportTexts;
   }
   if (saved.usefulness) {
     source.usefulness = saved.usefulness;
@@ -191,11 +224,15 @@ export function decodeSession(raw: string | null): SavedBrief | null {
     const ready = readyOf(parsed.ready);
     const neighbors = neighborsOf(parsed.neighbors);
     const siteUrl = typeof parsed.siteUrl === "string" ? parsed.siteUrl.trim() : "";
+    const exportText = typeof parsed.exportText === "string" ? parsed.exportText.trim() : "";
+    const exportTexts = textsOf(parsed.exportTexts, exportText);
+    const latest = exportTexts.at(-1) ?? exportText;
     return {
       brief: parsed.brief,
       scenarioId,
       origin: parsed.origin === "sample" ? "sample" : "brief",
-      ...(typeof parsed.exportText === "string" && parsed.exportText.trim() ? { exportText: parsed.exportText.trim() } : {}),
+      ...(latest ? { exportText: latest } : {}),
+      ...(exportTexts.length > 0 ? { exportTexts } : {}),
       ...(usefulness ? { usefulness } : {}),
       ...(siteUrl ? { siteUrl } : {}),
       ...(picture ? { picture } : {}),
